@@ -6,8 +6,8 @@ Everything about WHERE things are and WHAT is for sale. Five models:
     Compound          a group of blocks, with its delivery fee, gate and handover notes
     Block             one building: GPS point, landmark, floors, households
     CompoundDistance  hand-filled walking minutes between two compounds
-    Vendor            a shop, with open/closed switch, hours and commission
-    Product           an item a vendor sells, with a "finished" toggle
+    Vendor            a shop, with logo, cover, open/closed switch, hours and commission
+    Product           an item a vendor sells, with a photograph and a "finished" toggle
 
 Works with accounts/models.py:
     Vendor.owner          -> accounts.User   (related_name="vendors")
@@ -681,6 +681,10 @@ class Vendor(models.Model):
     block = models.ForeignKey(Block, on_delete=models.PROTECT, related_name="vendors")
     phone = models.CharField(max_length=13, blank=True, help_text=_("Defaults to the owner's phone."))
 
+    # Storefront media (optional for existing shops)
+    logo = models.ImageField(upload_to="vendors/logos/%Y/%m/", blank=True, max_length=255)
+    cover_image = models.ImageField(upload_to="vendors/covers/%Y/%m/", blank=True, max_length=255)
+
     # status
     is_active = models.BooleanField(
         default=True, help_text=_("Admin switch: untick to suspend this vendor.")
@@ -766,6 +770,14 @@ class Vendor(models.Model):
 
     def name_for(self, language="en"):
         return self.name_am if language == "am" and self.name_am else self.name
+
+    @property
+    def logo_url(self):
+        return self.logo.url if self.logo else None
+
+    @property
+    def cover_image_url(self):
+        return self.cover_image.url if self.cover_image else None
 
     @property
     def compound(self):
@@ -1012,6 +1024,12 @@ class ProductQuerySet(models.QuerySet):
             return self
         return self.filter(Q(name__icontains=term) | Q(name_am__icontains=term))
 
+    def with_images(self):
+        return self.exclude(Q(image="") | Q(image__isnull=True))
+
+    def missing_images(self):
+        return self.filter(Q(image="") | Q(image__isnull=True))
+
     def cheaper_than(self, amount):
         return self.filter(price__lte=amount)
 
@@ -1025,6 +1043,9 @@ class Product(models.Model):
     name = models.CharField(max_length=120)
     name_am = models.CharField(max_length=120, blank=True)
     description = models.CharField(max_length=250, blank=True)
+    # Product photograph and accessible description
+    image = models.ImageField(upload_to="products/%Y/%m/", blank=True, max_length=255)
+    image_alt = models.CharField(max_length=150, blank=True)
     section = models.CharField(
         max_length=60, blank=True, help_text=_("Menu heading, e.g. Bread, Drinks.")
     )
@@ -1085,6 +1106,14 @@ class Product(models.Model):
 
     def name_for(self, language="en"):
         return self.name_am if language == "am" and self.name_am else self.name
+
+    @property
+    def image_url(self):
+        return self.image.url if self.image else None
+
+    @property
+    def image_alt_text(self):
+        return self.image_alt or self.name
 
     @property
     def price_text(self):
@@ -1165,6 +1194,8 @@ class Product(models.Model):
             description=self.description,
             section=self.section,
             unit=self.unit,
+            image=self.image.name,
+            image_alt=self.image_alt,
             price=self.price,
             max_per_order=self.max_per_order,
         )
