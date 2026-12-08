@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load i18n catalog %}
+{% block title %}{% translate "Deliveries" %} · deliverTULU{% endblock %}
+{% block content %}
+<h1>{% translate "Active deliveries" %}</h1>
+<div class="panel padded section-heading">
+  <form method="post" action="{% url 'orders:rider_duty' %}">
+    {% csrf_token %}
+    <button class="duty-switch secondary" type="submit" role="switch" aria-checked="{{ profile.is_on_duty|yesno:'true,false' }}"
+            name="on_duty" value="{{ profile.is_on_duty|yesno:'off,on' }}">
+      <span class="switch-track" aria-hidden="true"></span> {% translate "On duty" %}
+    </button>
+  </form>
+  <div class="actions">
+    {% if profile.current_compound %}<strong>{{ profile.current_compound.display_name }}</strong>{% endif %}
+    <a class="quiet-control" href="{% url 'orders:rider_compound' %}" data-drawer>
+      {% if profile.current_compound %}{% translate "Change compound" %}{% else %}{% translate "Choose compound" %}{% endif %}
+    </a>
+  </div>
+</div>
+<div class="shop-grid">
+  {% for order in orders %}
+    <article class="panel padded delivery-card">
+      <div class="section-heading">
+        <p class="muted">{% translate "Order" %} {{ order.code }}</p>
+        <span class="pill" data-state="{{ order.status }}">{{ order.get_status_display }}</span>
+      </div>
+      <div class="delivery-stop">
+        <p class="muted">{% translate "Pickup" %}</p>
+        <h2><a href="{% url 'orders:rider_delivery' order.code %}" data-drawer>{{ order.vendor|catalog_name }}</a></h2>
+        <p>{{ order.vendor.location_text }}</p>
+      </div>
+      {% if order.cash_to_collect %}{% include "orders/order_payment.html" with collecting_rider=True %}{% endif %}
+      {% include "orders/delivery_dropoff.html" %}
+      {% if order.customer_note %}<p class="muted">{{ order.customer_note }}</p>{% endif %}
+    </article>
+  {% empty %}
+    <p class="empty-panel">{% if profile.is_on_duty %}{% translate "No deliveries assigned yet." %}{% else %}{% translate "Go on duty to receive delivery assignments." %}{% endif %}</p>
+  {% endfor %}
+</div>
+{% endblock %}

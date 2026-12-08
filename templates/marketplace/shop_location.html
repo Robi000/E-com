@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n catalog %}
+{% block title %}{% translate "Shop location" %} · deliverTULU{% endblock %}
+{% block content %}
+<section class="narrow">
+  <a href="{% url 'orders:vendor' %}?tab=products">{% translate "Products" %}</a>
+  <h1>{% blocktranslate with shop_name=shop|catalog_name %}{{ shop_name }} settings{% endblocktranslate %}</h1>
+  <form class="panel stacked" method="post" data-drawer-form>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {{ form.address.as_field_group }}
+    <div class="field-pair">
+      {{ form.latitude.as_field_group }}
+      {{ form.longitude.as_field_group }}
+    </div>
+    <p class="muted">{% translate "A mapped building is used when both shop coordinates are blank." %}</p>
+    {{ form.max_delivery_km.as_field_group }}
+    {% if shop.map_link %}<a href="{{ shop.map_link }}">{% translate "View saved map pin" %}</a>{% endif %}
+    <button type="submit">{% translate "Save settings" %}</button>
+  </form>
+</section>
+{% endblock %}

@@ -3,7 +3,9 @@
 Local development configuration. Keep this file private if it contains real
 credentials. Before deployment, review the production checklist at the end.
 """
+import os
 from pathlib import Path
+from django.urls import reverse_lazy
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -26,7 +28,6 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django_htmx',
-    'pwa',
     'huey.contrib.djhuey',
     'accounts',
     'marketplace',
@@ -35,6 +36,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -55,6 +57,7 @@ TEMPLATES = [{
         'django.template.context_processors.request',
         'django.contrib.auth.context_processors.auth',
         'django.contrib.messages.context_processors.messages',
+        'marketplace.storefront.storefront',
     ]},
 }]
 
@@ -62,7 +65,7 @@ TEMPLATES = [{
 DATABASES = {'default': {
     'ENGINE': 'django.db.backends.sqlite3',
     'NAME': BASE_DIR / 'db.sqlite3',
-    'OPTIONS': {'timeout': 20},
+    'OPTIONS': {'timeout': 20, 'transaction_mode': 'IMMEDIATE'},
 }}
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -87,11 +90,10 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 # 06 / Manual SMS verification via private Telegram operator chat
-# No .env required. Never commit actual bot credentials to a repository.
-TELEGRAM_BOT_TOKEN = '8326068578:AAGzksGt0IB4nOL_YYrzdTvnnDdpCg73CHA'  # Paste your BotFather token here.
-TELEGRAM_ADMIN_CHAT_ID = '6411566688'  # Paste your private numeric chat ID here.
-# Enables the manual SMS recovery path in the supplied accounts views.
-# Does not configure an automated SMS gateway or disable/enable OTP endpoints.
+TELEGRAM_BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN', '')
+TELEGRAM_ADMIN_CHAT_ID = os.environ.get('TELEGRAM_ADMIN_CHAT_ID', '')
+ACCOUNTS_DEV_CONSOLE_CODES = os.environ.get('ACCOUNTS_DEV_CONSOLE_CODES') == '1'
+# Enable manual SMS verification when an operator chat is configured.
 ACCOUNTS_SMS_ENABLED = bool(TELEGRAM_BOT_TOKEN and TELEGRAM_ADMIN_CHAT_ID)
 
 # 07 / Sessions, cookies and browser security
@@ -105,6 +107,7 @@ SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_HTTPONLY = False  # Fetch API may read the CSRF cookie.
 CSRF_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_SECURE = not DEBUG
+CSRF_FAILURE_VIEW = 'ecom.language.csrf_failure'
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 SECURE_REFERRER_POLICY = 'same-origin'
@@ -160,22 +163,19 @@ UNFOLD = {
         '600': '#059669', '700': '#047857', '800': '#065f46',
         '900': '#064e3b', '950': '#022c22',
     }},
-    'SIDEBAR': {'show_search': True, 'show_all_applications': True},
+    'SIDEBAR': {
+        'show_search': True,
+        'show_all_applications': True,
+        'navigation': [{
+            'title': 'Operations',
+            'items': [{
+                'title': 'Operations overview',
+                'icon': 'dashboard',
+                'link': reverse_lazy('operations_overview'),
+            }],
+        }],
+    },
 }
-
-# 13 / Progressive Web App
-PWA_APP_NAME = 'deliverTULU'
-PWA_APP_DESCRIPTION = 'Your neighborhood shops, delivered to your door.'
-PWA_APP_THEME_COLOR = '#059669'
-PWA_APP_BACKGROUND_COLOR = '#ffffff'
-PWA_APP_DISPLAY = 'standalone'
-PWA_APP_ORIENTATION = 'portrait'
-PWA_APP_START_URL = '/'
-PWA_APP_SCOPE = '/'
-PWA_APP_DEBUG_MODE = DEBUG
-# Add custom 192x192 and 512x512 icons when the actual assets exist.
-# Use a custom service worker before enabling offline order submission;
-# never cache private API responses, auth pages or admin pages.
 
 # 14 / Background jobs
 # In-memory inline tasks in development: no Redis server required.

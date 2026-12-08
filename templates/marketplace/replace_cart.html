@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load i18n catalog %}
+{% block title %}{% translate "Start another cart" %} · deliverTULU{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>{% translate "Start a cart from" %} {{ product.vendor|catalog_name }}?</h1>
+  <p class="muted">{% translate "Each order is placed with one shop. Starting this cart will replace the items in your current cart." %}</p>
+  <div class="actions">
+    <form method="post" action="{% url 'marketplace:add_to_cart' product.vendor_id product.pk %}" data-drawer-form>
+      {% csrf_token %}
+      <input type="hidden" name="replace_cart_key" value="{{ cart_key }}">
+      <button type="submit">{% translate "Replace cart and add" %} {{ product|catalog_name }}</button>
+    </form>
+    <a href="{% url 'marketplace:cart' %}" data-drawer>{% translate "Keep current cart" %}</a>
+  </div>
+</section>
+{% endblock %}

@@ -36,8 +36,7 @@ def money(value):
 
 
 def status_badge(value):
-    tones = {Status.PENDING: 'amber', Status.ACCEPTED: 'blue', Status.PREPARING: 'blue',
-             Status.READY: 'green', Status.ON_THE_WAY: 'blue', Status.DELIVERED: 'green',
+    tones = {Status.PENDING: 'amber', Status.ON_THE_WAY: 'blue', Status.DELIVERED: 'green',
              Status.REJECTED: 'red', Status.CANCELLED: 'red', Status.FAILED: 'red'}
     return badge(Status(value).label if value in Status.values else value or '—', tones.get(value, 'neutral'))
 
@@ -47,15 +46,16 @@ class OperationsFilter(admin.SimpleListFilter):
     parameter_name = 'queue'
 
     def lookups(self, request, model_admin):
-        return [('open', 'All open orders'), ('late', 'Late deliveries'),
+        return [('open', 'All open orders'), ('late', 'Late deliveries'), ('unanswered', 'Unanswered orders'),
                 ('stale', 'Shop response overdue'), ('rider', 'Needs rider'),
                 ('refund', 'Refund required'), ('cash', 'Rider cash outstanding'),
-                ('vendor', 'Vendor settlement outstanding'), ('shop', 'Shop owes commission')]
+                ('vendor', 'Unsettled orders'), ('shop', 'Shop owes commission'), ('overdue', 'Overdue commissions')]
 
     def queryset(self, request, queryset):
-        methods = {'open': 'open', 'late': 'late', 'stale': 'stale_pending',
+        methods = {'open': 'open', 'late': 'late', 'unanswered': 'unanswered', 'stale': 'stale_pending',
                    'rider': 'needing_rider', 'refund': 'needing_refund',
-                   'cash': 'cash_outstanding', 'vendor': 'unsettled_vendor', 'shop': 'shops_owing'}
+                   'cash': 'cash_outstanding', 'vendor': 'unsettled_vendor', 'shop': 'shops_owing',
+                   'overdue': 'overdue_commissions'}
         method = methods.get(self.value())
         return getattr(queryset, method)() if method else queryset
 
@@ -123,16 +123,17 @@ class OrderAdmin(FrozenAdmin):
     list_display = ('order_code', 'status_chip', 'customer_link', 'vendor_link', 'destination',
                     'dispatch', 'total_label', 'payment_chip', 'attention', 'created_at')
     list_display_links = ('order_code',)
-    list_filter = (OperationsFilter, 'status', 'payment_status', 'payment_method', 'delivery_by',
-                   'channel', ('block__compound', admin.RelatedOnlyFieldListFilter), 'created_at')
+    list_filter = (OperationsFilter, 'status', 'payment_status', 'delivery_by',
+                   ('vendor', admin.RelatedOnlyFieldListFilter), 'channel',
+                   ('block__compound', admin.RelatedOnlyFieldListFilter), 'delivered_at')
     search_fields = ('code', 'customer_name', 'customer_phone', 'customer__phone', 'customer__full_name',
                      'vendor__name', 'vendor__name_am', 'rider__phone', 'rider__full_name', 'address_code',
                      'payment_reference', 'items__product_name')
-    date_hierarchy = 'created_at'
+    date_hierarchy = 'delivered_at'
     ordering = ('-created_at',)
     inlines = (ItemInline, EventInline)
-    actions = ('accept_orders', 'prepare_orders', 'ready_orders', 'assign_orders', 'unassign_orders',
-               'use_shop_delivery', 'use_rider_delivery', 'pickup_orders', 'deliver_orders',
+    actions = ('accept_orders', 'deliver_orders', 'assign_orders', 'unassign_orders',
+               'use_shop_delivery', 'use_rider_delivery',
                'reject_orders', 'cancel_orders', 'fail_orders', 'confirm_payment', 'confirm_refund',
                'settle_vendor', 'confirm_cash_return')
     readonly_fields = tuple(f.name for f in Order._meta.fields) + (
@@ -143,13 +144,13 @@ class OrderAdmin(FrozenAdmin):
         ('Order control center', {'fields': ('code', ('status_chip', 'payment_chip'), 'progress', 'attention', 'timing_summary')}),
         ('Accounts and fulfillment', {'fields': (('customer_link', 'vendor_link'), ('dispatch', 'rider_profile_link'), ('channel', 'operator_link'), 'customer_note')}),
         ('Pickup and delivery', {'fields': ('address_link', 'destination', ('customer_name', 'customer_phone'),
-            ('floor', 'door'), 'address_note', 'handover', 'route_links', 'walk_minutes')}),
+            ('floor', 'door'), 'address_note', 'handover', 'route_links', 'distance_km')}),
         ('Financial snapshot', {'fields': ('financial_summary', ('subtotal', 'delivery_fee', 'tip'), 'total',
             ('commission_rate', 'commission_amount'), ('vendor_payout', 'rider_pay'))}),
         ('Payment and reconciliation', {'fields': ('settlement_summary', ('payment_method', 'payment_status'),
-            'payment_reference', ('paid_at', 'vendor_settled_at', 'rider_cash_returned_at'))}),
+            'vendor_collects_payment', 'payment_reference', ('paid_at', 'vendor_settled_at', 'rider_cash_returned_at'))}),
         ('Timeline', {'classes': ('collapse',), 'fields': (('created_at', 'updated_at'), ('accepted_at', 'assigned_at'),
-            ('estimated_ready_at', 'estimated_delivery_at'), ('ready_at', 'picked_up_at'), ('delivered_at', 'cancelled_at'), 'cancel_reason')}),
+            ('delivered_at', 'cancelled_at'), 'cancel_reason')}),
         ('Customer feedback', {'classes': ('collapse',), 'fields': (('vendor_rating', 'rider_rating'), 'review', 'rated_at')}),
     )
 
@@ -232,7 +233,7 @@ class OrderAdmin(FrozenAdmin):
             return f'Delivered in {obj.delivery_minutes} min' if obj.delivery_minutes is not None else 'Delivered'
         if obj.is_final:
             return obj.get_status_display()
-        return f'Placed {obj.minutes_since_placed} min ago · ETA {obj.eta_minutes if obj.eta_minutes is not None else "not set"} min' if obj.eta_minutes is not None else f'Placed {obj.minutes_since_placed} min ago · ETA not set'
+        return f'Placed {obj.minutes_since_placed} min ago'
 
     @admin.display(description='Maps')
     def route_links(self, obj):
@@ -254,8 +255,8 @@ class OrderAdmin(FrozenAdmin):
             return badge('Refund required', 'red')
         if not obj.is_delivered:
             return 'Settlement after delivery'
-        if obj.cash_with_shop:
-            return f'Shop owes platform {money(obj.shop_owes_amount)}'
+        if obj.vendor_collects_payment:
+            return 'Commission received' if obj.vendor_is_settled else f'Commission due {money(obj.shop_owes_amount)}'
         parts = ['Vendor settled' if obj.vendor_is_settled else f'Vendor payout outstanding: {money(obj.vendor_payout + obj.shop_delivery_income)}']
         if obj.cash_with_rider:
             parts.append(f'Rider cash outstanding: {money(obj.total)}')
@@ -286,23 +287,15 @@ class OrderAdmin(FrozenAdmin):
                     self.message_user(request, f'Order {pk}: {exc}', messages.WARNING)
         self.message_user(request, f'{label}: {done} updated; {skipped} skipped.', messages.SUCCESS if not skipped else messages.WARNING)
 
-    @admin.action(description='01 · Accept pending orders', permissions=['change'])
+    @admin.action(description='Accept orders and start delivery', permissions=['change'])
     def accept_orders(self, request, queryset):
         self._run(request, queryset, 'accept', 'Accepted')
 
-    @admin.action(description='02 · Start preparation', permissions=['change'])
-    def prepare_orders(self, request, queryset):
-        self._run(request, queryset, 'start_preparing', 'Preparing')
-
-    @admin.action(description='03 · Mark ready (manual dispatch)', permissions=['change'])
-    def ready_orders(self, request, queryset):
-        self._run(request, queryset, 'mark_ready', 'Ready', auto_assign=False)
-
-    @admin.action(description='04 · Assign best available rider', permissions=['change'])
+    @admin.action(description='Assign available rider to platform delivery', permissions=['change'])
     def assign_orders(self, request, queryset):
         self._run(request, queryset, 'assign_rider', 'Rider assigned', guard=lambda o: o.is_active and not o.rider_id and not o.delivered_by_shop)
 
-    @admin.action(description='Remove assigned rider before pickup', permissions=['change'])
+    @admin.action(description='Remove assigned rider before acceptance', permissions=['change'])
     def unassign_orders(self, request, queryset):
         self._run(request, queryset, 'unassign_rider', 'Rider removed', guard=lambda o: bool(o.rider_id))
 
@@ -314,13 +307,10 @@ class OrderAdmin(FrozenAdmin):
     def use_rider_delivery(self, request, queryset):
         self._run(request, queryset, 'set_delivery_by', 'Platform delivery selected', by=DeliveredBy.RIDER, guard=lambda o: o.delivered_by_shop)
 
-    @admin.action(description='05 · Confirm pickup / on the way', permissions=['change'])
-    def pickup_orders(self, request, queryset):
-        self._run(request, queryset, 'pick_up', 'Picked up')
-
-    @admin.action(description='06 · Confirm delivered (cash collected if COD)', permissions=['finance'])
+    @admin.action(description='Record customer receipt', permissions=['finance'])
     def deliver_orders(self, request, queryset):
-        self._run(request, queryset, 'deliver', 'Delivery confirmed', financial=True, guard=lambda o: o.status == Status.ON_THE_WAY and (o.delivered_by_shop or bool(o.rider_id)))
+        self._run(request, queryset, 'deliver', 'Receipt confirmed', financial=True,
+                  guard=lambda order: order.status == Status.ON_THE_WAY)
 
     @admin.action(description='Reject pending orders', permissions=['change'])
     def reject_orders(self, request, queryset):
@@ -345,7 +335,7 @@ class OrderAdmin(FrozenAdmin):
     def confirm_refund(self, request, queryset):
         self._run(request, queryset, 'mark_refunded', 'Refund recorded', financial=True, guard=lambda o: o.needs_refund)
 
-    @admin.action(description='FINANCE · Confirm vendor settlement completed', permissions=['finance'])
+    @admin.action(description='FINANCE · Record vendor commission or legacy payout', permissions=['finance'])
     def settle_vendor(self, request, queryset):
         self._run(request, queryset, 'settle_with_vendor', 'Vendor settled', financial=True, guard=lambda o: o.is_delivered and o.is_paid and not o.vendor_is_settled)
 

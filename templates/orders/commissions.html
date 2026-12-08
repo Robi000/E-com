@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load i18n catalog %}
+{% block title %}{% translate "Monthly commissions" %} · deliverTULU{% endblock %}
+{% block content %}
+<h1>{% translate "Monthly commissions" %}</h1>
+{% if has_shops %}
+  <form class="panel filters" method="get" data-drawer-form>
+    {{ form.shop.as_field_group }}
+    {{ form.month.as_field_group }}
+    <button type="submit">{% translate "View month" %}</button>
+  </form>
+  {% if shop %}
+    <div class="section-heading">
+      <div><h2>{{ shop|catalog_name }}</h2><p class="muted">{{ month|date:"F Y" }}</p></div>
+      {% if user.is_superuser and totals.outstanding %}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="shop" value="{{ shop.pk }}">
+          <input type="hidden" name="month" value="{{ month|date:'Y-m' }}">
+          <input type="hidden" name="as_of" value="{{ report_at }}">
+          <button type="submit">{% translate "Record commission received" %}</button>
+        </form>
+      {% endif %}
+    </div>
+    <dl class="summary-grid commission-summary">
+      <div class="panel"><dt>{% translate "Outstanding commission" %}</dt><dd>{{ totals.due|floatformat:2 }} {% translate "ETB" %}</dd></div>
+      <div class="panel"><dt>{% translate "Recorded as received" %}</dt><dd>{{ totals.received|floatformat:2 }} {% translate "ETB" %}</dd></div>
+      <div class="panel"><dt>{% translate "Total commission" %}</dt><dd>{{ totals.total|floatformat:2 }} {% translate "ETB" %}</dd></div>
+      <div class="panel"><dt>{% translate "Delivered orders" %}</dt><dd>{{ totals.orders }}</dd></div>
+    </dl>
+    <div class="panel table-scroll">
+      <table>
+        <thead><tr><th scope="col">{% translate "Order" %}</th><th scope="col">{% translate "Delivered" %}</th><th scope="col">{% translate "Commission" %}</th><th scope="col">{% translate "Settlement" %}</th></tr></thead>
+        <tbody>
+          {% for order in page %}
+            <tr><th scope="row">{{ order.code }}</th><td>{{ order.delivered_at|date:"M j" }}</td><td>{{ order.commission_amount|floatformat:2 }} {% translate "ETB" %}</td><td>{% if order.vendor_is_settled %}{% translate "Received" %}{% else %}{% translate "Outstanding" %}{% endif %}</td></tr>
+          {% empty %}
+            <tr><td colspan="4">{% translate "No completed orders with vendor commission this month." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "pagination.html" %}
+  {% endif %}
+{% else %}
+  <p class="empty">{% translate "This account has no shops to report on." %}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n catalog %}
+{% block title %}{% translate "Delivery" %} {{ order.code }} · deliverTULU{% endblock %}
+{% block content %}
+<a href="{% url 'orders:rider' %}">{% translate "Active deliveries" %}</a>
+<div class="section-heading">
+  <h1>{% translate "Delivery" %} {{ order.code }}</h1>
+  <span class="pill" data-state="{{ order.status }}">{{ order.get_status_display }}</span>
+</div>
+<div class="list-stack">
+  <section class="panel padded delivery-card">
+    <h2>{% translate "Pickup" %}</h2>
+    <p>{{ order.vendor|catalog_name }} · {{ order.vendor.location_text }}</p>
+    {% if order.pickup_map_link %}<p><a href="{{ order.pickup_map_link }}">{% translate "Shop map" %}</a></p>{% endif %}
+  </section>
+  <section class="panel padded delivery-card">
+    {% include "orders/delivery_dropoff.html" %}
+    {% if order.customer_note %}<p class="muted">{{ order.customer_note }}</p>{% endif %}
+    {% if order.cash_to_collect %}{% include "orders/order_payment.html" with collecting_rider=True %}{% endif %}
+  </section>
+</div>
+{% endblock %}

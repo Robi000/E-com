@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n catalog %}
+{% block title %}{% translate "My orders" %} · deliverTULU{% endblock %}
+{% block content %}
+<h1>{% translate "My orders" %}</h1>
+<div class="panel divided">
+  {% for order in page %}
+    <div class="order-row" data-order-row="{{ order.code }}">
+      <div><strong><a href="{% url 'orders:detail' order.code %}" data-drawer>{{ order.vendor|catalog_name }}</a></strong><span class="muted">{{ order.code }} · {{ order.created_at|date:"M j" }}</span></div>
+      <span class="pill" data-order-status data-state="{{ order.status }}">{{ order.customer_status }}</span>
+      <strong>{{ order.total|floatformat:2 }} {% translate "ETB" %}</strong>
+      {% if order.is_delivered %}
+        {% include "orders/reorder_action.html" %}
+      {% endif %}
+    </div>
+  {% empty %}
+    <p class="empty">{% translate "You haven't placed an order yet." %} <a href="{% url 'marketplace:shops' %}">{% translate "Find a shop" %}</a></p>
+  {% endfor %}
+</div>
+{% include "pagination.html" %}
+{% endblock %}

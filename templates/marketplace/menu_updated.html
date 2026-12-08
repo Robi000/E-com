@@ -1,0 +1,2 @@
+{% load i18n tz %}
+<p class="muted">{% translate "Menu last updated" %} <time datetime="{{ vendor.menu_updated_at|date:'c' }}">{{ vendor.menu_updated_at|localtime|date:"j M Y, H:i" }}</time></p>

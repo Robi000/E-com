@@ -1,0 +1,14 @@
+{
+  "name": "delivertulu-frontend",
+  "private": true,
+  "scripts": {
+    "build": "npm run build:css && npm run build:js",
+    "build:css": "tailwindcss -i frontend/delivery.css -o marketplace/static/marketplace/delivery.css --minify",
+    "build:js": "esbuild frontend/storefront.js frontend/inbox.js frontend/updates.js --bundle --minify --entry-names=[name].min --outdir=marketplace/static/marketplace"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "esbuild": "0.28.2",
+    "tailwindcss": "4.3.5"
+  }
+}

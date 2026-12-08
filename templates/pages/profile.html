@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Edit profile" %} · deliverTULU{% endblock %}
+{% block content %}
+<section class="narrow">
+  <a href="{% url 'accounts:account' %}" data-drawer>{% translate "Account" %}</a>
+  <h1>{% translate "Edit profile" %}</h1>
+  <form class="panel stacked" method="post" data-drawer-form>
+    {% csrf_token %}
+    <p class="muted">{% translate "Phone" %} {{ user.phone }}</p>
+    {{ form.as_div }}
+    <button type="submit">{% translate "Save profile" %}</button>
+  </form>
+</section>
+{% endblock %}

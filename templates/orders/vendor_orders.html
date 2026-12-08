@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load i18n catalog %}
+{% load static %}
+{% block title %}{% if show_products %}{% translate "Products" %}{% else %}{% translate "Shop orders" %}{% endif %} · deliverTULU{% endblock %}
+{% block content %}
+<div class="section-heading">
+  <h1>{% if show_products %}{% translate "Products" %}{% else %}{% translate "Shop orders" %}{% endif %}</h1>
+  {% if has_shops %}<button class="secondary" data-inbox-sound type="button" aria-pressed="false">{% translate "Enable order sound" %}</button>{% endif %}
+</div>
+{% if has_shops %}
+<section aria-label="{% if show_products %}{% translate 'Stock controls' %}{% else %}{% translate 'Shop availability' %}{% endif %}">
+  <div class="shop-grid">
+    {% for shop in shops %}
+      <article class="panel padded" id="shop-{{ shop.pk }}">
+        <div class="section-heading">
+          <h2>{{ shop|catalog_name }}</h2>
+          <span class="pill">{{ shop.status_text }}</span>
+        </div>
+        <div class="actions">
+          {% if shop.is_active %}
+            <form method="post" action="{% url 'marketplace:availability' shop.pk %}">
+              {% csrf_token %}
+              {% if show_products %}<input type="hidden" name="tab" value="products">{% endif %}
+              {% if shop.is_open %}
+                <button class="secondary" name="action" value="pause">{% translate "Pause orders" %}</button>
+              {% else %}
+                <button name="action" value="open">{% translate "Open shop" %}</button>
+              {% endif %}
+            </form>
+          {% endif %}
+          <a class="quiet-control" href="{% url 'marketplace:location' shop.pk %}" data-drawer>{% translate "Shop settings" %}</a>
+        </div>
+        {% if show_products %}
+          <ul class="stock-list">
+            {% for product in shop.products.all %}
+              <li>
+                <div><strong>{{ product|catalog_name }}</strong><span class="muted">{% if product.is_available %}{% translate "Available" %}{% else %}{% translate "Sold out" %}{% endif %}</span></div>
+                <form method="post" action="{% url 'marketplace:product_availability' shop.pk product.pk %}">
+                  {% csrf_token %}
+                  {% if product.is_available %}
+                    <button class="secondary" name="action" value="sold_out" aria-label="{% blocktranslate with name=product|catalog_name %}Mark {{ name }} sold out{% endblocktranslate %}">{% translate "Sold out" %}</button>
+                  {% else %}
+                    <button name="action" value="available" aria-label="{% blocktranslate with name=product|catalog_name %}Make {{ name }} available{% endblocktranslate %}">{% translate "Restock" %}</button>
+                  {% endif %}
+                </form>
+              </li>
+            {% empty %}
+              <li class="muted">{% translate "There are no active products for this shop." %}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% elif show_products %}
+  <p class="empty-panel">{% translate "This account has no shops to manage." %}</p>
+{% endif %}
+{% if has_shops %}<div class="muted inbox-announcement" data-inbox-announcement role="status" aria-live="polite"></div>{% endif %}
+<section data-vendor-inbox="{% url 'orders:inbox' %}" aria-label="{% translate 'Live order inbox' %}" {% if show_products %}hidden{% endif %}>
+  {% include "orders/inbox.html" %}
+</section>
+{% if has_shops %}
+<script src="{% static 'marketplace/inbox.min.js' %}" defer></script>
+{% endif %}
+{% endblock %}

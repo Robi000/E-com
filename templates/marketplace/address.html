@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Delivery address" %} · deliverTULU{% endblock %}
+{% block content %}
+<section class="narrow">
+  <a href="{% url 'marketplace:addresses' %}{% if checkout %}?next={{ next|urlencode }}{% endif %}" data-drawer>{% translate "Saved addresses" %}</a>
+  <h1>{% if address %}{% translate "Edit delivery address" %}{% else %}{% translate "Add a delivery address" %}{% endif %}</h1>
+  <form class="panel stacked" method="post" data-address-form data-drawer-form>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {{ form.as_div }}
+    <button type="submit">{% translate "Save address" %}</button>
+  </form>
+</section>
+{% endblock %}

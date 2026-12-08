@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Create a customer account" %} · deliverTULU{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>{% translate "Create a customer account" %}</h1>
+  <p class="muted">{% translate "Save your delivery address and verify your phone number to start ordering." %}</p>
+  <form class="panel stacked" method="post" data-address-form data-drawer-form>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {{ form.non_field_errors }}
+    <h2>{% translate "Your details" %}</h2>
+    {{ form.full_name.as_field_group }}
+    {{ form.phone.as_field_group }}
+    {{ form.language.as_field_group }}
+    <h2>{% translate "Delivery address" %}</h2>
+    {{ form.compound.as_field_group }}
+    {{ form.block.as_field_group }}
+    <div class="field-pair">
+      {{ form.floor.as_field_group }}
+      {{ form.door.as_field_group }}
+    </div>
+    {{ form.label.as_field_group }}
+    {{ form.note.as_field_group }}
+    <button type="submit">{% translate "Request verification code" %}</button>
+  </form>
+  <p class="muted">{% translate "Already registered?" %} <a href="{% url 'accounts:auth' %}{% if next %}?next={{ next|urlencode }}{% endif %}" data-drawer>{% translate "Sign in" %}</a></p>
+</section>
+{% endblock %}

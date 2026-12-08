@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Saved addresses" %} · deliverTULU{% endblock %}
+{% block content %}
+{% if checkout %}
+  <a href="{{ checkout }}" data-drawer>{% translate "Back to checkout" %}</a>
+{% else %}
+  <a href="{% url 'accounts:account' %}" data-drawer>{% translate "Account" %}</a>
+{% endif %}
+<div class="section-heading">
+  <h1>{% translate "Saved addresses" %}</h1>
+  <a class="button" href="{% url 'marketplace:address' %}{% if checkout %}?next={{ checkout|urlencode }}{% endif %}" data-drawer>{% translate "Add address" %}</a>
+</div>
+<div class="shop-grid">
+  {% for address in addresses %}
+    <article class="panel padded">
+      <div class="section-heading">
+        <h2>{{ address.get_label_display }}</h2>
+        {% if address.is_default %}<span class="pill">{% translate "Default" %}</span>{% endif %}
+      </div>
+      <p>{{ address.readable }}</p>
+      {% if address.note %}<p class="muted">{{ address.note }}</p>{% endif %}
+      {% if not address.block.is_active or not address.compound.is_active %}
+        <p class="muted">{% translate "Deliveries to this address are paused." %}</p>
+      {% endif %}
+      <div class="actions">
+        {% if checkout and address.block.is_active and address.compound.is_active %}
+          <a class="button secondary" href="{{ checkout }}?address={{ address.pk }}" data-drawer>{% translate "Use this address" %}</a>
+        {% endif %}
+        <a href="{% url 'marketplace:address_edit' address.pk %}{% if checkout %}?next={{ checkout|urlencode }}{% endif %}" data-drawer>{% translate "Edit" %}</a>
+        {% if not checkout %}
+          <form class="actions" method="post" action="{% url 'marketplace:address_action' address.pk %}" data-drawer-form>
+            {% csrf_token %}
+            {% if not address.is_default and address.block.is_active and address.compound.is_active %}
+              <button class="secondary" type="submit" name="action" value="default">{% translate "Make default" %}</button>
+            {% endif %}
+            <button class="link-button" type="submit" name="action" value="remove">{% translate "Remove" %}</button>
+          </form>
+        {% endif %}
+      </div>
+    </article>
+  {% empty %}
+    <p class="empty">{% translate "Save an address to see shops that deliver to you." %}</p>
+  {% endfor %}
+</div>
+{% endblock %}

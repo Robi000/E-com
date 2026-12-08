@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Account" %} · deliverTULU{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>{% translate "Account" %}</h1>
+  <div class="panel padded">
+    <h2>{{ user.display_name }}</h2>
+    <p class="muted">{{ user.phone }}</p>
+    <nav class="grid gap-3" aria-label="{% translate 'Account settings' %}">
+      <a href="{% url 'accounts:profile' %}" data-drawer>{% translate "Edit profile" %}</a>
+      {% if user.is_customer %}<a href="{% url 'marketplace:addresses' %}" data-drawer>{% translate "Saved addresses" %}</a>{% endif %}
+      {% if user.has_password %}<a href="{% url 'accounts:password' %}" data-drawer>{% translate "Change password" %}</a>{% endif %}
+      {% if can_recover %}<a href="{% url 'accounts:recovery' %}" data-drawer>{% if user.has_password %}{% translate "Reset password by SMS" %}{% else %}{% translate "Set a password by SMS" %}{% endif %}</a>{% endif %}
+    </nav>
+  </div>
+  {% if user.has_telegram %}
+    <form class="panel padded" method="post" action="{% url 'accounts:disconnect_telegram' %}" data-drawer-form>
+      {% csrf_token %}
+      <h2>{% translate "Telegram" %}</h2>
+      {% if user.telegram_username %}<p class="muted">@{{ user.telegram_username }}</p>{% endif %}
+      <button class="secondary" type="submit">{% translate "Disconnect Telegram" %}</button>
+    </form>
+  {% endif %}
+  <form class="actions" method="post" action="{% url 'accounts:sign_out' %}">
+    {% csrf_token %}
+    <button class="secondary" type="submit">{% translate "Sign out" %}</button>
+  </form>
+</section>
+{% endblock %}

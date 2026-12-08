@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Delivery compound" %} · deliverTULU{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>{% translate "Choose your compound" %}</h1>
+  <form class="panel stacked" method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit">{% translate "See nearby shops" %}</button>
+  </form>
+  <a class="quiet-control" href="{% url 'marketplace:shops' %}?compound=">{% translate "Browse all shops" %}</a>
+</section>
+{% endblock %}

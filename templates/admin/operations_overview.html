@@ -1,0 +1,71 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div class="grid gap-4 md:grid-cols-2">
+  {% if compound_count is not None %}
+    <section class="rounded-default border border-base-200 p-5 dark:border-base-700">
+      <h2 class="mb-2 font-semibold text-lg">Compounds missing GPS</h2>
+      {% if compounds %}
+        <p class="mb-3">{{ compound_count }} active compound{{ compound_count|pluralize }} without a GPS pin</p>
+        <ul class="mb-4 space-y-2">
+          {% for compound in compounds %}
+            <li><a class="text-primary-600 dark:text-primary-500" href="{% url 'admin:marketplace_compound_change' compound.pk %}">{{ compound.display_name }}</a></li>
+          {% endfor %}
+        </ul>
+        <a class="underline" href="{% url 'admin:marketplace_compound_changelist' %}?gps=no&amp;is_active__exact=1">All compounds missing GPS</a>
+      {% else %}
+        <p>All active compounds have a GPS pin.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+  {% if shop_count is not None %}
+    <section class="rounded-default border border-base-200 p-5 dark:border-base-700">
+      <h2 class="mb-2 font-semibold text-lg">Shops missing pickup GPS</h2>
+      {% if shops %}
+        <p class="mb-3">{{ shop_count }} active shop{{ shop_count|pluralize }} without a shop or building pin</p>
+        <ul class="mb-4 space-y-2">
+          {% for shop in shops %}
+            <li><a class="text-primary-600 dark:text-primary-500" href="{% url 'admin:marketplace_vendor_change' shop.pk %}">{{ shop.name }}</a> · {{ shop.block.compound.display_name }}</li>
+          {% endfor %}
+        </ul>
+        <a class="underline" href="{% url 'admin:marketplace_vendor_changelist' %}?pickup_gps=missing&amp;is_active__exact=1">All shops missing pickup GPS</a>
+      {% else %}
+        <p>All active shops have a pickup pin.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+  {% if unanswered_count is not None %}
+    <section class="rounded-default border border-base-200 p-5 dark:border-base-700">
+      <h2 class="mb-2 font-semibold text-lg">Unanswered orders</h2>
+      {% if unanswered %}
+        <p class="mb-3">{{ unanswered_count }} overdue or missed in the last seven days</p>
+        <ul class="mb-4 space-y-2">
+          {% for order in unanswered %}
+            <li><a class="text-primary-600 dark:text-primary-500" href="{% url 'admin:orders_order_change' order.pk %}">{{ order.code }}</a> · {{ order.vendor.name }} · {{ order.created_at|date:"M j, H:i" }}</li>
+          {% endfor %}
+        </ul>
+        <a class="underline" href="{% url 'admin:orders_order_changelist' %}?queue=unanswered">All unanswered orders</a>
+      {% else %}
+        <p>No overdue or recently missed orders.</p>
+      {% endif %}
+    </section>
+    <section class="rounded-default border border-base-200 p-5 dark:border-base-700">
+      <h2 class="mb-2 font-semibold text-lg">Overdue commissions</h2>
+      {% if overdue_months %}
+        <p class="mb-3">{{ overdue_total|floatformat:2 }} ETB outstanding across {{ overdue_count }} monthly report{{ overdue_count|pluralize }}</p>
+        <ul class="mb-4 space-y-2">
+          {% for row in overdue_months %}
+            <li><a class="text-primary-600 dark:text-primary-500" href="{{ row.url }}">{{ row.vendor__name }} · {{ row.month|date:"F Y" }}</a> · {{ row.total|floatformat:2 }} ETB</li>
+          {% endfor %}
+        </ul>
+        <a class="underline" href="{% url 'admin:orders_order_changelist' %}?queue=overdue">All orders with overdue commissions</a>
+      {% else %}
+        <p>No outstanding commissions from completed months.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+  {% if compound_count is None and shop_count is None and unanswered_count is None %}
+    <p>Your account has no access to these operations records.</p>
+  {% endif %}
+</div>
+{% endblock %}

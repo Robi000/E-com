@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load i18n catalog %}
+{% block title %}{% translate "Nearby shops" %} · deliverTULU{% endblock %}
+{% block content %}
+<section class="page-intro" aria-labelledby="shop-heading">
+  <h1 id="shop-heading">{% if compound %}{% translate "Nearby shops" %}{% else %}{% translate "Shop local" %}{% endif %}</h1>
+  {% if not compound %}<p class="muted">{% translate "Browse local shops, or choose your compound to see who delivers to you." %}</p>{% endif %}
+  <form class="browse-filter grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3" method="get">
+    {% if compound %}<input type="hidden" name="compound" value="{{ compound.pk }}">{% endif %}
+    <label>{% translate "Shop or product" %}
+      <input type="search" name="q" value="{{ query }}" maxlength="100">
+    </label>
+    <button type="submit">{% translate "Search" %}</button>
+  </form>
+</section>
+{% if not compound %}
+  <h2>{% if query %}{% translate "Search results" %}{% else %}{% translate "Open shops" %}{% endif %}</h2>
+{% elif not compound.has_coordinates %}
+  <p class="empty">{% blocktranslate with name=compound.display_name %}{{ name }} needs a GPS pin before nearby shops can be shown.{% endblocktranslate %}</p>
+{% else %}
+  <div class="section-heading">
+    <div>
+      <h2>{{ compound.display_name }}</h2>
+      <p class="muted">{% if compound.address %}{{ compound.address }} · {% endif %}{% translate "Nearest open shops by straight-line distance" %}</p>
+    </div>
+    <div class="actions">
+      {% if compound.map_link %}<a href="{{ compound.map_link }}">{% translate "View compound map" %}</a>{% endif %}
+      {% if user.is_customer %}<a href="{% url 'marketplace:address' %}" data-drawer>{% translate "Save an address" %}</a>{% endif %}
+      <a href="{% url 'marketplace:shops' %}?compound=">{% translate "Browse all shops" %}</a>
+    </div>
+  </div>
+{% endif %}
+{% if not compound or compound.has_coordinates %}
+  <div class="shop-grid">
+    {% for shop in page %}
+      <article class="panel shop-card">
+        {% if shop.cover_image %}<img class="cover" src="{{ shop.cover_image.url }}" alt="" loading="lazy">{% endif %}
+        <div class="shop-info">
+          <div class="section-heading">
+            <h3><a href="{% url 'marketplace:menu' shop.pk %}" data-drawer>{{ shop|catalog_name }}</a></h3>
+            {% if compound %}<span class="pill">{{ shop.distance_km|floatformat:2 }} {% translate "km" %}</span>{% endif %}
+          </div>
+          <p>{{ shop.get_category_display }} · {{ shop.location_text }}</p>
+          {% if shop.description %}<p>{{ shop.description }}</p>{% endif %}
+          {% if shop.menu_preview %}
+            <ul class="menu-preview divide-y divide-line">
+              {% for product in shop.menu_preview %}
+                <li class="flex items-center justify-between gap-3 py-2">
+                  <span class="flex min-w-0 items-center gap-2">
+                    {% if product.image %}
+                      <img class="size-10 shrink-0 rounded-lg object-cover" src="{{ product.image.url }}" alt="" width="40" height="40" loading="lazy">
+                    {% endif %}
+                    <span>{{ product|catalog_name }}</span>
+                  </span>
+                  <span class="shrink-0 font-semibold tabular-nums">{{ product.price|floatformat:2 }} {% translate "ETB" %}</span>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+          <div class="actions">
+            <a class="button secondary" href="{% url 'marketplace:menu' shop.pk %}" data-drawer>{% translate "View menu" %}</a>
+            {% if shop.map_link %}<a href="{{ shop.map_link }}">{% translate "Shop map" %}</a>{% endif %}
+          </div>
+        </div>
+      </article>
+    {% empty %}
+      <p class="empty-panel">{% if compound and query %}{% translate "No open shops match your search and deliver to this compound." %}{% elif compound %}{% translate "No open shops deliver to this compound." %}{% elif query %}{% translate "No open shops match your search." %}{% else %}{% translate "No open shops." %}{% endif %}</p>
+    {% endfor %}
+  </div>
+  {% include "pagination.html" %}
+{% endif %}
+{% endblock %}

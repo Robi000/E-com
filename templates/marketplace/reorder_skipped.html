@@ -1,0 +1,7 @@
+{% load i18n %}
+{% if skipped %}
+  <div class="notice">
+    <strong>{% translate "Unavailable items left out" %}</strong>
+    <p>{{ skipped|join:", " }}</p>
+  </div>
+{% endif %}

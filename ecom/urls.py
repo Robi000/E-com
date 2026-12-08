@@ -15,15 +15,24 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import include, path
-
-urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('', include('pwa.urls')),
-]
-
 from django.conf import settings
 from django.conf.urls.static import static
+from django.urls import include, path
+from orders.operations import overview
+from . import language, pwa
+
+urlpatterns = [
+    path('', pwa.start, name='home'),
+    path('admin/operations/', admin.site.admin_view(overview), name='operations_overview'),
+    path('admin/', admin.site.urls),
+    path('', include('accounts.urls')),
+    path('', include('marketplace.urls')),
+    path('', include('orders.urls')),
+    path('i18n/setlang/', language.set_language, name='set_language'),
+    path('manifest.json', pwa.manifest, name='manifest'),
+    path('serviceworker.js', pwa.service_worker, name='serviceworker'),
+    path('offline/', pwa.offline, name='offline'),
+]
 
 if settings.DEBUG:
     urlpatterns += static(

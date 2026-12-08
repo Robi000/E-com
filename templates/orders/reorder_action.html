@@ -1,0 +1,5 @@
+{% load i18n %}
+<form method="post" action="{% url 'orders:reorder' order.code %}" data-drawer-form>
+  {% csrf_token %}
+  <button class="secondary" type="submit">{% translate "Reorder" %}</button>
+</form>

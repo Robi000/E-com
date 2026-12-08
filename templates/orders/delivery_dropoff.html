@@ -1,0 +1,13 @@
+{% load i18n %}
+<div class="delivery-stop">
+  <strong>{% translate "Drop-off" %}</strong>
+  <p>{{ order.readable_address }}</p>
+  {% if order.address_note %}<p class="muted">{{ order.address_note }}</p>{% endif %}
+  {% if order.hand_over_text %}<p class="muted">{{ order.hand_over_text }}</p>{% endif %}
+  {% if order.directions_link or order.customer_phone %}
+    <div class="actions">
+      {% if order.directions_link %}<a class="button secondary" href="{{ order.directions_link }}">{% translate "Directions" %}</a>{% endif %}
+      {% if order.customer_phone %}<a class="quiet-control" href="{{ order.customer_call_link }}">{% translate "Call customer" %}</a>{% endif %}
+    </div>
+  {% endif %}
+</div>

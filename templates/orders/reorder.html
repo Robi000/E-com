@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load i18n catalog %}
+{% block title %}{% translate "Reorder" %} · deliverTULU{% endblock %}
+{% block content %}
+<section class="narrow">
+  <a href="{% url 'orders:detail' order.code %}" data-drawer>{% translate "Back to order" %}</a>
+  <h1>{% translate "Reorder from" %} {{ order.vendor|catalog_name }}</h1>
+  {% if items %}
+    {% if cart.items %}<p>{% translate "Adding these items will replace the items already in your cart." %}</p>{% endif %}
+    <ul class="panel m-0 list-none divide-y divide-line p-0">
+      {% for product, quantity, note in items %}
+        <li class="flex flex-wrap justify-between gap-2 p-4">
+          <strong>{{ quantity }} × {{ product|catalog_name }}</strong>
+          <span>{% blocktranslate with amount=product.price|floatformat:2 %}{{ amount }} ETB each{% endblocktranslate %}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="notice">{% translate "The items from this order are currently unavailable." %}</p>
+  {% endif %}
+  {% include "marketplace/reorder_skipped.html" with skipped=skipped only %}
+  {% if items %}
+    <form class="actions" method="post" data-drawer-form>
+      {% csrf_token %}
+      {% if cart.items %}<input type="hidden" name="replace_cart_key" value="{{ cart.checkout_key }}">{% endif %}
+      <button type="submit">{% if cart.items %}{% translate "Replace cart and review" %}{% else %}{% translate "Add to cart" %}{% endif %}</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load i18n catalog %}
+{% block title %}{% translate "Order" %} {{ order.code }} · deliverTULU{% endblock %}
+{% block content %}
+<a href="{% url 'orders:customer' %}">{% translate "My orders" %}</a>
+<section data-current-order="{{ order.code }}">
+  <div class="section-heading">
+    <div><h1>{{ order.vendor|catalog_name }}</h1><p class="muted">{% translate "Order" %} {{ order.code }}</p></div>
+    <div class="actions">
+      <span class="pill" data-order-status data-state="{{ order.status }}" role="status">{{ order.customer_status }}</span>
+      {% if order.is_delivered %}
+        {% include "orders/reorder_action.html" %}
+      {% endif %}
+    </div>
+  </div>
+  <div class="notice" data-order-alternatives {% if not order.delivery_issue %}hidden{% endif %}>
+    <p data-order-reason>{{ order.delivery_issue }}</p>
+    {% if order.block.compound.is_active %}
+      <a href="{% url 'marketplace:shops' %}?compound={{ order.block.compound_id }}&amp;exclude={{ order.vendor_id }}">{% translate "Find another shop near this address" %}</a>
+    {% else %}
+      <a href="{% url 'marketplace:shops' %}">{% translate "Browse shops" %}</a>
+    {% endif %}
+  </div>
+  <div class="checkout">
+    <section class="panel padded">
+      <h2>{% translate "Your order" %}</h2>
+      <ul class="line-items">{% for item in order.items.all %}<li>{{ item.short_text }}</li>{% endfor %}</ul>
+      <dl class="breakdown">
+        <div><dt>{% translate "Subtotal" %}</dt><dd>{{ order.subtotal|floatformat:2 }} {% translate "ETB" %}</dd></div>
+        <div><dt>{% translate "Delivery" %}</dt><dd>{{ order.delivery_fee|floatformat:2 }} {% translate "ETB" %}</dd></div>
+        {% if order.tip %}<div><dt>{% translate "Tip" %}</dt><dd>{{ order.tip|floatformat:2 }} {% translate "ETB" %}</dd></div>{% endif %}
+        <div class="total"><dt>{% translate "Total" %}</dt><dd>{{ order.total|floatformat:2 }} {% translate "ETB" %}</dd></div>
+      </dl>
+      <p>{{ order.get_payment_method_display }}</p>
+    </section>
+    <section class="panel padded">
+      <h2>{% translate "Delivery" %}</h2>
+      <p>{{ order.readable_address }}</p>
+      {% if order.vendor.call_link %}<a href="{{ order.vendor.call_link }}">{% blocktranslate with name=order.vendor|catalog_name %}Call {{ name }}{% endblocktranslate %}</a>{% endif %}
+      {% if order.is_open %}
+        <form method="post" action="{% url 'orders:confirm' order.code %}" data-confirm-receipt data-drawer-form {% if not order.is_active %}hidden{% endif %}>
+          {% csrf_token %}
+          <button type="submit">{% translate "Confirm receipt" %}</button>
+        </form>
+      {% endif %}
+      <ol class="timeline">
+        {% for event in events %}<li><strong>{{ event.text }}</strong><span>{{ event.created_at|date:"M j, H:i" }}</span></li>{% endfor %}
+      </ol>
+    </section>
+  </div>
+</section>
+{% endblock %}

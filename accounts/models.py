@@ -47,7 +47,7 @@ from django.utils.translation import gettext_lazy as _
 
 # Order statuses that mean "the rider is still busy with this order".
 # Change these to match the statuses in your orders app.
-ACTIVE_ORDER_STATUSES = ("accepted", "preparing", "ready", "on_the_way")
+ACTIVE_ORDER_STATUSES = ("on_the_way",)
 
 
 # --------------------------------------------------------------------------
@@ -584,13 +584,10 @@ class User(AbstractBaseUser, PermissionsMixin):
     def can_manage_product(self, product):
         return product.is_managed_by(self)
 
-    def nearby_vendors(self, only_open=True, max_minutes=None):
-        """
-        Vendors for this customer, nearest first, using the default address.
-        Returns [] if the customer has not saved an address yet.
-        """
+    def nearby_vendors(self, only_open=True, max_km=None):
+        """Shops ordered by GPS distance from the customer's default compound."""
         Vendor = apps.get_model("marketplace", "Vendor")
-        return Vendor.objects.for_user(self, only_open=only_open, max_minutes=max_minutes)
+        return list(Vendor.objects.for_user(self, only_open=only_open, max_km=max_km))
 
     # ---- rider link -------------------------------------------------------
 
@@ -696,11 +693,7 @@ class SavedAddress(models.Model):
 
     @property
     def readable(self):
-        floor = "Ground floor" if self.floor == 0 else f"Floor {self.floor}"
-        return (
-            f"Compound {self.block.compound.name}, Block {self.block.number}, "
-            f"{floor}, Door {self.door}"
-        )
+        return self.block.delivery_address(self.floor, self.door)
 
     @property
     def short_text(self):
@@ -1054,6 +1047,17 @@ class RiderProfile(models.Model):
         return f"{self.user.display_name} ({status})"
 
     # ---- duty -------------------------------------------------------------
+
+    @transaction.atomic
+    def set_duty(self, on_duty, compound=None):
+        profile = type(self).objects.select_for_update().get(pk=self.pk)
+        if not on_duty:
+            profile.go_off_duty()
+        elif not profile.is_on_duty:
+            profile.go_on_duty(compound)
+        elif compound is not None:
+            profile.move_to(compound)
+        return profile
 
     def go_on_duty(self, compound=None):
         self.is_on_duty = True

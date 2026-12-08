@@ -1,0 +1,1511 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: deliverTULU\n"
+"Language: am\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "%(amount)s ETB each"
+msgstr "እያንዳንዱ %(amount)s ብር"
+
+msgid "%(item)s is finished."
+msgstr "%(item)s አልቋል።"
+
+msgid "%(name)s added to your cart."
+msgstr "%(name)s ወደ ጋሪዎ ተጨምሯል።"
+
+msgid "%(name)s is available."
+msgstr "%(name)s አለ።"
+
+msgid "%(name)s is closed to new orders."
+msgstr "%(name)s አዲስ ትዕዛዝ እየተቀበለ አይደለም።"
+
+msgid "%(name)s is open."
+msgstr "%(name)s ክፍት ነው።"
+
+msgid "%(name)s is sold out."
+msgstr "%(name)s አልቋል።"
+
+msgid "%(name)s needs a GPS pin before nearby shops can be shown."
+msgstr "የአቅራቢያ ሱቆችን ለማሳየት %(name)s የጂፒኤስ መገኛ ነጥብ ያስፈልገዋል።"
+
+msgid "%(shop)s accepted order %(code)s. It's on the way."
+msgstr "%(shop)s ትዕዛዝ %(code)sን ተቀብሏል። በመንገድ ላይ ነው።"
+
+msgid "%(shop)s declined order %(code)s."
+msgstr "%(shop)s ትዕዛዝ %(code)sን ውድቅ አድርጓል።"
+
+msgid "%(shop)s didn't answer order %(code)s in time."
+msgstr "%(shop)s ለትዕዛዝ %(code)s በጊዜው ምላሽ አልሰጠም።"
+
+msgid "%(shop_name)s settings"
+msgstr "የ %(shop_name)s ቅንብሮች"
+
+msgid "..."
+msgstr "…"
+
+msgid "0 = ground floor."
+msgstr "0 ማለት የመሬት ወለል ነው።"
+
+msgid "A mapped building is used when both shop coordinates are blank."
+msgstr "የሱቁ ሁለቱም የጂፒኤስ መጋጠሚያዎች ባዶ ሲሆኑ በካርታው የተመዘገበው ሕንፃ ይጠቀማል።"
+
+msgid "A new verification code was requested."
+msgstr "አዲስ የማረጋገጫ ኮድ ተጠይቋል።"
+
+msgid "A verification code was requested for %(phone)s. Enter it when the SMS arrives."
+msgstr "ለ %(phone)s የማረጋገጫ ኮድ ተጠይቋል። ኤስኤምኤሱ ሲደርስ ኮዱን ያስገቡ።"
+
+msgid "Accept and start delivery"
+msgstr "ትዕዛዙን ተቀበል እና ማድረስ ጀምር"
+
+msgid "Accepted by the shop. Your order is on the way."
+msgstr "ሱቁ ተቀብሏል። ትዕዛዝዎ በመንገድ ላይ ነው።"
+
+msgid "Access denied"
+msgstr "መዳረሻ ተከልክሏል"
+
+msgid "Account"
+msgstr "መለያ"
+
+msgid "Account settings"
+msgstr "የመለያ ቅንብሮች"
+
+msgid "Account unavailable."
+msgstr "መለያው አይገኝም።"
+
+msgid "Active deliveries"
+msgstr "በሂደት ላይ ያሉ ማድረሶች"
+
+msgid "Add"
+msgstr "ጨምር"
+
+msgid "Add %(name)s to cart"
+msgstr "%(name)sን ወደ ጋሪ ጨምር"
+
+msgid "Add a delivery address"
+msgstr "የማድረሻ አድራሻ አክል"
+
+msgid "Add a delivery address to place an order."
+msgstr "ለማዘዝ የማድረሻ አድራሻ ያክሉ።"
+
+msgid "Add address"
+msgstr "አድራሻ አክል"
+
+msgid "Add delivery instructions"
+msgstr "የማድረሻ መመሪያ አክል"
+
+msgid "Add to cart"
+msgstr "ወደ ጋሪ ጨምር"
+
+msgid "Add to draft"
+msgstr "ወደ ረቂቅ ጨምር"
+
+msgid "Adding these items will replace the items already in your cart."
+msgstr "እነዚህን ምርቶች ማከል በጋሪዎ ውስጥ ያሉትን ይተካል።"
+
+msgid "Adding…"
+msgstr "በመጨመር ላይ…"
+
+msgid "Admin"
+msgstr "አስተዳዳሪ"
+
+msgid "Already registered?"
+msgstr "ከዚህ በፊት ተመዝግበዋል?"
+
+msgid "Already signed in."
+msgstr "አስቀድመው ገብተዋል።"
+
+msgid "An administrator must reinstate this shop before it can open."
+msgstr "ይህ ሱቅ ከመክፈቱ በፊት አስተዳዳሪው እንደገና ማንቃት አለበት።"
+
+msgid "An item became unavailable. Review the remaining items before continuing."
+msgstr "አንድ ምርት አልቋል። ከመቀጠልዎ በፊት የቀሩትን ምርቶች ይገምግሙ።"
+
+msgid "An item in your basket is not sold by this shop."
+msgstr "በጋሪዎ ያለ አንድ ምርት በዚህ ሱቅ አይሸጥም።"
+
+msgid "April"
+msgstr "ኤፕሪል"
+
+msgid "August"
+msgstr "ኦገስት"
+
+msgid "Available"
+msgstr "አለ"
+
+msgid "Back to cart"
+msgstr "ወደ ጋሪ ተመለስ"
+
+msgid "Back to checkout"
+msgstr "ወደ ትዕዛዝ ማጠናቀቂያ ተመለስ"
+
+msgid "Back to order"
+msgstr "ወደ ትዕዛዙ ተመለስ"
+
+msgid "Back to sign in"
+msgstr "ወደ መግቢያ ተመለስ"
+
+msgid "Bakery"
+msgstr "ዳቦ ቤት"
+
+msgid "Block"
+msgstr "ሕንፃ"
+
+msgid "Block %(code)s only goes up to floor %(floors)s."
+msgstr "ሕንፃ %(code)s እስከ %(floors)sኛ ፎቅ ብቻ አለው።"
+
+msgid "Browse all shops"
+msgstr "ሁሉንም ሱቆች ይመልከቱ"
+
+msgid "Browse local shops, or choose your compound to see who delivers to you."
+msgstr "የአካባቢዎን ሱቆች ይመልከቱ፣ ወይም ወደ እርስዎ የሚያደርሱ ሱቆችን ለማየት ግቢዎን ይምረጡ።"
+
+msgid "Browse shops"
+msgstr "ሱቆችን ይመልከቱ"
+
+msgid "Butcher"
+msgstr "ሥጋ ቤት"
+
+msgid "Call"
+msgstr "ደውል"
+
+msgid "Call %(name)s"
+msgstr "ወደ %(name)s ደውል"
+
+msgid "Call customer"
+msgstr "ለደንበኛው ደውል"
+
+msgid "Cancelled"
+msgstr "ተሰርዟል"
+
+msgid "Cart"
+msgstr "ጋሪ"
+
+msgid "Cart draft"
+msgstr "የጋሪ ረቂቅ"
+
+msgid "Cash on delivery"
+msgstr "ሲደርስ በጥሬ ገንዘብ ይክፈሉ"
+
+msgid "Cash on delivery is the only payment option."
+msgstr "የሚገኘው የክፍያ ዘዴ ሲደርስ በጥሬ ገንዘብ መክፈል ብቻ ነው።"
+
+msgid "Cash the rider collects"
+msgstr "አድራሹ የሚቀበለው ጥሬ ገንዘብ"
+
+msgid "Cash to collect"
+msgstr "የሚቀበሉት ጥሬ ገንዘብ"
+
+msgid "Change compound"
+msgstr "ግቢ ቀይር"
+
+msgid "Change or edit address"
+msgstr "አድራሻ ቀይር ወይም አርም"
+
+msgid "Change password"
+msgstr "የይለፍ ቃል ቀይር"
+
+msgid "Change phone number"
+msgstr "ስልክ ቁጥር ቀይር"
+
+msgid "Change phone or address"
+msgstr "ስልክ ወይም አድራሻ ቀይር"
+
+msgid "Check delivery to your saved address at checkout."
+msgstr "ወደ ተቀመጠው አድራሻዎ ማድረስ እንደሚቻል ትዕዛዙን ሲያጠናቅቁ ያረጋግጡ።"
+
+msgid "Check the available items, quantities, and current prices before placing the order."
+msgstr "ከማዘዝዎ በፊት ያሉትን ምርቶች፣ መጠናቸውን እና የአሁኑን ዋጋ ያረጋግጡ።"
+
+msgid "Checkout"
+msgstr "ትዕዛዝ አጠናቅቅ"
+
+msgid "Choose Accept or Decline."
+msgstr "ተቀበል ወይም ውድቅ አድርግ የሚለውን ይምረጡ።"
+
+msgid "Choose a building in the selected compound."
+msgstr "በመረጡት ግቢ ውስጥ ያለ ሕንፃ ይምረጡ።"
+
+msgid "Choose a delivery address."
+msgstr "የማድረሻ አድራሻ ይምረጡ።"
+
+msgid "Choose a duty status."
+msgstr "የሥራ ሁኔታዎን ይምረጡ።"
+
+msgid "Choose a new password"
+msgstr "አዲስ የይለፍ ቃል ይምረጡ"
+
+msgid "Choose compound"
+msgstr "ግቢ ምረጥ"
+
+msgid "Choose your compound"
+msgstr "የመኖሪያ ግቢዎን ይምረጡ"
+
+msgid "Close drawer"
+msgstr "የጎን መስኮቱን ዝጋ"
+
+msgid "Closed"
+msgstr "ዝግ"
+
+msgid "Commission"
+msgstr "ኮሚሽን"
+
+msgid "Commissions"
+msgstr "ኮሚሽኖች"
+
+msgid "Compound %(compound)s, Block %(block)s"
+msgstr "ግቢ %(compound)s፣ ሕንፃ %(block)s"
+
+msgid "Compound %(compound)s, Block %(block)s, %(floor)s, Door %(door)s"
+msgstr "ግቢ %(compound)s፣ ሕንፃ %(block)s፣ %(floor)s፣ በር %(door)s"
+
+msgid "Confirm password"
+msgstr "የይለፍ ቃሉን ያረጋግጡ"
+
+msgid "Confirm receipt"
+msgstr "መቀበልዎን ያረጋግጡ"
+
+msgid "Conflicting record. Refresh and try again."
+msgstr "መዝገቡ ተቀይሯል። ገጹን አድሰው እንደገና ይሞክሩ።"
+
+msgid "Continue to checkout"
+msgstr "ወደ ትዕዛዝ ማጠናቀቂያ ቀጥል"
+
+msgid "Cooked food"
+msgstr "የበሰለ ምግብ"
+
+msgid "Couldn't confirm the update. Check your cart before trying again."
+msgstr "ለውጡን ማረጋገጥ አልተቻለም። እንደገና ከመሞከርዎ በፊት ጋሪዎን ያረጋግጡ።"
+
+msgid "Create a customer account"
+msgstr "የደንበኛ መለያ ፍጠር"
+
+msgid "Current compound"
+msgstr "አሁን ያሉበት ግቢ"
+
+msgid "Current compound updated."
+msgstr "ያሉበት ግቢ ታድሷል።"
+
+msgid "Current password"
+msgstr "የአሁኑ የይለፍ ቃል"
+
+msgid "Customer"
+msgstr "ደንበኛ"
+
+msgid "Data"
+msgstr "መረጃ"
+
+msgid "December"
+msgstr "ዲሴምበር"
+
+msgid "Decline"
+msgstr "ውድቅ አድርግ"
+
+msgid "Declined"
+msgstr "ውድቅ ተደርጓል"
+
+msgid "Default"
+msgstr "ነባሪ"
+
+msgid "Default delivery address updated."
+msgstr "ነባሪው የማድረሻ አድራሻ ታድሷል።"
+
+msgid "Delivered"
+msgstr "ደርሷል"
+
+msgid "Delivered orders"
+msgstr "የደረሱ ትዕዛዞች"
+
+msgid "Deliveries"
+msgstr "ማድረሶች"
+
+msgid "Deliveries to this address are paused."
+msgstr "ወደዚህ አድራሻ ማድረስ ለጊዜው ተቋርጧል።"
+
+msgid "Delivery"
+msgstr "ማድረስ"
+
+msgid "Delivery address"
+msgstr "የማድረሻ አድራሻ"
+
+msgid "Delivery address removed."
+msgstr "የማድረሻ አድራሻው ተወግዷል።"
+
+msgid "Delivery address saved."
+msgstr "የማድረሻ አድራሻው ተቀምጧል።"
+
+msgid "Delivery and payment"
+msgstr "ማድረስ እና ክፍያ"
+
+msgid "Delivery compound"
+msgstr "የማድረሻ ግቢ"
+
+msgid "Delivery confirmed."
+msgstr "ማድረሱ ተረጋግጧል።"
+
+msgid "Delivery failed"
+msgstr "ማድረስ አልተቻለም"
+
+msgid "Delivery fee"
+msgstr "የማድረሻ ክፍያ"
+
+msgid "Delivery fee is added after you choose an address."
+msgstr "አድራሻ ከመረጡ በኋላ የማድረሻ ክፍያ ይጨመራል።"
+
+msgid "Delivery radius (km)"
+msgstr "የማድረሻ ራዲየስ (ኪሎ ሜትር)"
+
+msgid "Delivery to"
+msgstr "ማድረሻ"
+
+msgid "Details"
+msgstr "ዝርዝር"
+
+msgid "Directions"
+msgstr "የመንገድ አቅጣጫ"
+
+msgid "Disable order sound"
+msgstr "የትዕዛዝ ድምፅ አጥፋ"
+
+msgid "Discard draft"
+msgstr "ረቂቁን አስወግድ"
+
+msgid "Disconnect Telegram"
+msgstr "የቴሌግራም ግንኙነት አቋርጥ"
+
+msgid "Dismiss"
+msgstr "ዝጋ"
+
+msgid "Dismiss order update"
+msgstr "የትዕዛዝ ማሳወቂያውን ይዝጉ"
+
+msgid "Door"
+msgstr "በር"
+
+msgid "Door number is required."
+msgstr "የበር ቁጥር ያስፈልጋል።"
+
+msgid "Draft restored. Review current prices and quantities before checkout."
+msgstr "ረቂቁ ወደ ጋሪ ተመልሷል። ትዕዛዙን ከማጠናቀቅዎ በፊት የአሁኑን ዋጋ እና ብዛት ይገምግሙ።"
+
+msgid "Drop-off"
+msgstr "የማድረሻ ቦታ"
+
+msgid "ETB"
+msgstr "ብር"
+
+msgid "ETB delivery"
+msgstr "ብር የማድረሻ ክፍያ"
+
+msgid "Each order is placed with one shop. Starting this cart will replace the items in your current cart."
+msgstr "አንድ ትዕዛዝ ከአንድ ሱቅ ብቻ ይቀርባል። አዲሱን ጋሪ መጀመር በአሁኑ ጋሪዎ ያሉትን ምርቶች ይተካል።"
+
+msgid "Edit"
+msgstr "አርም"
+
+msgid "Edit delivery address"
+msgstr "የማድረሻ አድራሻ አርም"
+
+msgid "Edit profile"
+msgstr "መገለጫ አርም"
+
+msgid "Email"
+msgstr "ኢሜይል"
+
+msgid "Enable order sound"
+msgstr "የትዕዛዝ ድምፅ አብራ"
+
+msgid "Ensure this value is greater than or equal to %(limit_value)s."
+msgstr "የሚያስገቡት ዋጋ ከ %(limit_value)s ጋር እኩል ወይም ከዚያ በላይ መሆን አለበት።"
+
+msgid "Ensure this value is less than or equal to %(limit_value)s."
+msgstr "የሚያስገቡት ዋጋ ከ %(limit_value)s ጋር እኩል ወይም ከዚያ በታች መሆን አለበት።"
+
+msgid "Enter a number."
+msgstr "ቁጥር ያስገቡ።"
+
+msgid "Enter a valid Ethiopian phone number."
+msgstr "ትክክለኛ የኢትዮጵያ ስልክ ቁጥር ያስገቡ።"
+
+msgid "Enter a valid JSON."
+msgstr "ትክክለኛ የJSON መረጃ ያስገቡ።"
+
+msgid "Enter a valid UUID."
+msgstr "ትክክለኛ የመለያ ቁጥር ያስገቡ።"
+
+msgid "Enter a valid date."
+msgstr "ትክክለኛ ቀን ያስገቡ።"
+
+msgid "Enter a valid email address."
+msgstr "ትክክለኛ የኢሜይል አድራሻ ያስገቡ።"
+
+msgid "Enter a valid quantity for each item."
+msgstr "ለእያንዳንዱ ምርት ትክክለኛ ብዛት ያስገቡ።"
+
+msgid "Enter a whole number."
+msgstr "ሙሉ ቁጥር ያስገቡ።"
+
+msgid "Enter both latitude and longitude, or leave both blank."
+msgstr "ኬክሮስና ኬንትሮስ ሁለቱንም ያስገቡ ወይም ሁለቱንም ባዶ ይተዉ።"
+
+msgid "Enter six digits."
+msgstr "ስድስት አሃዞች ያስገቡ።"
+
+msgid "Enter the code sent to %(phone)s and choose a password for future sign-ins."
+msgstr "ወደ %(phone)s የተላከውን ኮድ ያስገቡ፤ ወደፊት ለመግባት የሚጠቀሙበትን የይለፍ ቃል ይምረጡ።"
+
+msgid "Enter the six-digit code."
+msgstr "ባለ ስድስት አሃዝ ኮዱን ያስገቡ።"
+
+msgid "Enter valid text (maximum %(max_length)s characters)."
+msgstr "ትክክለኛ ጽሑፍ ያስገቡ (ቢበዛ %(max_length)s ፊደላት)።"
+
+msgid "Entrance: %(note)s"
+msgstr "መግቢያ፦ %(note)s"
+
+msgid "Estimated total"
+msgstr "የተገመተ ጠቅላላ ዋጋ"
+
+msgid "Example: green gate, ring the bell twice."
+msgstr "ለምሳሌ፣ አረንጓዴ በር፣ ደወሉን ሁለት ጊዜ ያስሙ።"
+
+msgid "Expected a JSON object."
+msgstr "የ JSON ነገር ያስገቡ።"
+
+msgid "Expected text."
+msgstr "ጽሑፍ ያስገቡ።"
+
+msgid "Expected true or false."
+msgstr "እውነት ወይም ሐሰት ይምረጡ።"
+
+msgid "February"
+msgstr "ፌብሩዋሪ"
+
+msgid "Find a shop"
+msgstr "ሱቅ ፈልግ"
+
+msgid "Find another shop near this address"
+msgstr "በዚህ አድራሻ አቅራቢያ ሌላ ሱቅ ፈልግ"
+
+msgid "Finish or discard your existing draft before adding items from another shop."
+msgstr "ከሌላ ሱቅ ምርቶችን ከመጨመርዎ በፊት ያለውን ረቂቅ ያጠናቅቁ ወይም ያስወግዱ።"
+
+msgid "Floor"
+msgstr "ፎቅ"
+
+msgid "Floor %(floor)s"
+msgstr "ፎቅ %(floor)s"
+
+msgid "For the platform"
+msgstr "ለመድረኩ"
+
+msgid "For the shop"
+msgstr "ለሱቁ"
+
+msgid "Forgot your password?"
+msgstr "የይለፍ ቃልዎን ረሱ?"
+
+msgid "Fruit and vegetables"
+msgstr "ፍራፍሬ እና አትክልት"
+
+msgid "Full name"
+msgstr "ሙሉ ስም"
+
+msgid "GPS latitude"
+msgstr "የጂፒኤስ ኬክሮስ"
+
+msgid "GPS longitude"
+msgstr "የጂፒኤስ ኬንትሮስ"
+
+msgid "Gate: %(note)s"
+msgstr "የግቢ በር፦ %(note)s"
+
+msgid "Go on duty to receive delivery assignments."
+msgstr "የማድረስ ሥራዎችን ለመቀበል ወደ ሥራ ይግቡ።"
+
+msgid "Groceries"
+msgstr "ሸቀጣ ሸቀጥ"
+
+msgid "Ground floor"
+msgstr "የመሬት ወለል"
+
+msgid "Ground-floor handover available"
+msgstr "በመሬት ወለል ማስረከብ ይቻላል"
+
+msgid "Home"
+msgstr "ቤት"
+
+msgid "Household"
+msgstr "የቤት ዕቃዎች"
+
+msgid "In Safari, open Share, choose Add to Home Screen, and tap Add."
+msgstr "በሳፋሪ «አጋራ» የሚለውን ይክፈቱ፣ «ወደ መነሻ ማያ ጨምር» ይምረጡ እና «ጨምር» የሚለውን ይንኩ።"
+
+msgid "Install app"
+msgstr "መተግበሪያውን ጫን"
+
+msgid "Invalid JSON."
+msgstr "የተላከው JSON ትክክል አይደለም።"
+
+msgid "Invalid address label."
+msgstr "የአድራሻው መለያ ትክክል አይደለም።"
+
+msgid "Invalid integer."
+msgstr "ትክክለኛ ሙሉ ቁጥር ያስገቡ።"
+
+msgid "Invalid language."
+msgstr "የተመረጠው ቋንቋ አይደገፍም።"
+
+msgid "Invalid or expired code."
+msgstr "ኮዱ ትክክል አይደለም ወይም ጊዜው አልፏል።"
+
+msgid "Invalid or expired code. Request another if needed."
+msgstr "ኮዱ ትክክል አይደለም ወይም ጊዜው አልፏል። ካስፈለገ ሌላ ኮድ ይጠይቁ።"
+
+msgid "Invalid phone or password."
+msgstr "ስልክ ቁጥሩ ወይም የይለፍ ቃሉ ትክክል አይደለም።"
+
+msgid "Invalid purpose."
+msgstr "የጥያቄው ዓላማ ትክክል አይደለም።"
+
+msgid "Invalid update cursor."
+msgstr "የማሳወቂያዎች መለያ ትክክል አይደለም።"
+
+msgid "It is too late to change who delivers."
+msgstr "ማን እንደሚያደርስ አሁን መቀየር አይቻልም።"
+
+msgid "Items"
+msgstr "ምርቶች"
+
+msgid "January"
+msgstr "ጃንዋሪ"
+
+msgid "July"
+msgstr "ጁላይ"
+
+msgid "June"
+msgstr "ጁን"
+
+msgid "Keep current cart"
+msgstr "ያለውን ጋሪ አቆይ"
+
+msgid "Keep shopping"
+msgstr "ግዢውን ቀጥል"
+
+msgid "Label"
+msgstr "መለያ"
+
+msgid "Landmark: %(note)s"
+msgstr "መለያ ምልክት፦ %(note)s"
+
+msgid "Language"
+msgstr "ቋንቋ"
+
+msgid "Live order inbox"
+msgstr "የቀጥታ ትዕዛዝ ማሳያ"
+
+msgid "Loading…"
+msgstr "በመጫን ላይ…"
+
+msgid "Main navigation"
+msgstr "ዋና የመዳሰሻ ምናሌ"
+
+msgid "Make %(name)s available"
+msgstr "%(name)sን ወደ ሽያጭ መልስ"
+
+msgid "Make default"
+msgstr "ነባሪ አድርግ"
+
+msgid "March"
+msgstr "ማርች"
+
+msgid "Mark %(name)s sold out"
+msgstr "%(name)s እንዳለቀ መዝግብ"
+
+msgid "Maximum straight-line GPS distance from the shop to the compound, in km."
+msgstr "ከሱቁ እስከ ግቢው ያለው ከፍተኛው የቀጥታ የጂፒኤስ ርቀት በኪሎ ሜትር።"
+
+msgid "May"
+msgstr "ሜይ"
+
+msgid "Menu"
+msgstr "የምርት ዝርዝር"
+
+msgid "Menu last updated"
+msgstr "የመጨረሻ የዝርዝሩ ማሻሻያ"
+
+msgid "Menus you open online appear here for offline browsing."
+msgstr "ከኢንተርኔት ጋር ተገናኝተው የከፈቷቸውን የምርት ዝርዝሮች እዚህ ያለ ኢንተርኔት ማየት ይችላሉ።"
+
+msgid "Method not allowed."
+msgstr "ይህ የጥያቄ ዘዴ አይፈቀድም።"
+
+msgid "Minimum order"
+msgstr "ዝቅተኛ የትዕዛዝ መጠን"
+
+msgid "Month"
+msgstr "ወር"
+
+msgid "Monthly commissions"
+msgstr "ወርሃዊ ኮሚሽን"
+
+msgid "My orders"
+msgstr "ትዕዛዞቼ"
+
+msgid "Nearby shops"
+msgstr "የአቅራቢያ ሱቆች"
+
+msgid "Nearest open shops by straight-line distance"
+msgstr "በቀጥታ ርቀት ቅርብ የሆኑ ክፍት ሱቆች"
+
+msgid "New order in your inbox."
+msgstr "አዲስ ትዕዛዝ ገብቷል።"
+
+msgid "New to deliverTULU?"
+msgstr "ለ deliverTULU አዲስ ነዎት?"
+
+msgid "Next"
+msgstr "ቀጣይ"
+
+msgid "No completed orders with vendor commission this month."
+msgstr "በዚህ ወር የሱቅ ኮሚሽን ያለበት የተጠናቀቀ ትዕዛዝ የለም።"
+
+msgid "No deliveries assigned yet."
+msgstr "እስካሁን የተመደበ ማድረስ የለም።"
+
+msgid "No open shops"
+msgstr "ክፍት ሱቆች የሉም"
+
+msgid "No open shops deliver to this compound."
+msgstr "ወደዚህ ግቢ የሚያደርስ ክፍት ሱቅ የለም።"
+
+msgid "No open shops match your search and deliver to this compound."
+msgstr "ከፍለጋዎ ጋር የሚዛመድ እና ወደዚህ ግቢ የሚያደርስ ክፍት ሱቅ የለም።"
+
+msgid "No open shops match your search."
+msgstr "ከፍለጋዎ ጋር የሚዛመድ ክፍት ሱቅ የለም።"
+
+msgid "No open shops."
+msgstr "ክፍት ሱቆች የሉም።"
+
+msgid "No platform rider is available. Try again when a rider is on duty."
+msgstr "የሚገኝ የመድረኩ አድራሽ የለም። አድራሽ ወደ ሥራ ሲገባ እንደገና ይሞክሩ።"
+
+msgid "None of these items are available right now."
+msgstr "ከእነዚህ ምርቶች አንዱም አሁን የለም።"
+
+msgid "Not found."
+msgstr "አልተገኘም።"
+
+msgid "Not paid yet"
+msgstr "ገና አልተከፈለም"
+
+msgid "Note"
+msgstr "ማስታወሻ"
+
+msgid "November"
+msgstr "ኖቬምበር"
+
+msgid "Now"
+msgstr "አሁን"
+
+msgid "Now %(amount)s ETB each"
+msgstr "አሁን እያንዳንዱ %(amount)s ብር ነው"
+
+msgid "October"
+msgstr "ኦክቶበር"
+
+msgid "Offline browsing"
+msgstr "ያለ ኢንተርኔት መመልከት"
+
+msgid "On duty"
+msgstr "በሥራ ላይ"
+
+msgid "On the way"
+msgstr "በመንገድ ላይ"
+
+msgid "Only a pending order can be accepted."
+msgstr "ሊቀበሉ የሚችሉት በመጠባበቅ ላይ ያለ ትዕዛዝ ብቻ ነው።"
+
+msgid "Only open platform deliveries can be assigned to a rider."
+msgstr "ለአድራሽ ሊመደቡ የሚችሉት በሂደት ላይ ያሉ የመድረኩ ትዕዛዞች ብቻ ናቸው።"
+
+msgid "Only paid, delivered orders can be settled."
+msgstr "ኮሚሽን ሊመዘገብ የሚችለው ለተከፈሉ እና ለደረሱ ትዕዛዞች ነው።"
+
+msgid "Open"
+msgstr "ክፍት"
+
+msgid "Open shop"
+msgstr "ሱቅ ክፈት"
+
+msgid "Open shops"
+msgstr "ክፍት ሱቆች"
+
+msgid "Open the full page"
+msgstr "ሙሉ ገጹን ክፈት"
+
+msgid "Opens at %(time)s"
+msgstr "በ %(time)s ይከፈታል"
+
+msgid "Order"
+msgstr "ትዕዛዝ"
+
+msgid "Order %(code)s is on the way."
+msgstr "ትዕዛዝ %(code)s በመንገድ ላይ ነው።"
+
+msgid "Order %(code)s was declined."
+msgstr "ትዕዛዝ %(code)s ውድቅ ተደርጓል።"
+
+msgid "Order inbox"
+msgstr "የገቡ ትዕዛዞች"
+
+msgid "Order placed"
+msgstr "ትዕዛዙ ገብቷል"
+
+msgid "Order total"
+msgstr "የትዕዛዝ ጠቅላላ ዋጋ"
+
+msgid "Orders"
+msgstr "ትዕዛዞች"
+
+msgid "Other"
+msgstr "ሌላ"
+
+msgid "Our rider"
+msgstr "የእኛ አድራሽ"
+
+msgid "Outstanding"
+msgstr "ያልተከፈለ"
+
+msgid "Outstanding commission"
+msgstr "ያልተከፈለ ኮሚሽን"
+
+msgid "Page"
+msgstr "ገጽ"
+
+msgid "Page %(number)s of %(pages)s"
+msgstr "ገጽ %(number)s ከ %(pages)s"
+
+msgid "Page not found"
+msgstr "ገጹ አልተገኘም"
+
+msgid "Page unavailable"
+msgstr "ገጹ አይገኝም"
+
+msgid "Pages"
+msgstr "ገጾች"
+
+msgid "Paid"
+msgstr "ተከፍሏል"
+
+msgid "Password"
+msgstr "የይለፍ ቃል"
+
+msgid "Password recovery is unavailable. Check the number or contact support."
+msgstr "የይለፍ ቃልን መመለስ አልተቻለም። ቁጥሩን ያረጋግጡ ወይም ድጋፍ ይጠይቁ።"
+
+msgid "Password updated."
+msgstr "የይለፍ ቃሉ ታድሷል።"
+
+msgid "Password updated. Sign in to continue."
+msgstr "የይለፍ ቃሉ ታድሷል። ለመቀጠል ይግቡ።"
+
+msgid "Pause orders"
+msgstr "ትዕዛዞችን ለጊዜው አቁም"
+
+msgid "Pay the shop when your order arrives."
+msgstr "ትዕዛዝዎ ሲደርስ ለሱቁ ይክፈሉ።"
+
+msgid "Permission denied."
+msgstr "ፈቃድ የለዎትም።"
+
+msgid "Pharmacy"
+msgstr "ፋርማሲ"
+
+msgid "Phone"
+msgstr "ስልክ"
+
+msgid "Phone number is required."
+msgstr "ስልክ ቁጥር ያስፈልጋል።"
+
+msgid "Phone verification required."
+msgstr "ስልክ ቁጥርዎን ማረጋገጥ ያስፈልጋል።"
+
+msgid "Pickup"
+msgstr "የሚወሰድበት ቦታ"
+
+msgid "Place order"
+msgstr "ትዕዛዝ አስገባ"
+
+msgid "Please check your input."
+msgstr "ያስገቡትን መረጃ ያረጋግጡ።"
+
+msgid "Please wait before requesting another code."
+msgstr "ሌላ ኮድ ከመጠየቅዎ በፊት ትንሽ ይጠብቁ።"
+
+msgid "Previous"
+msgstr "ቀዳሚ"
+
+msgid "Price updated from"
+msgstr "ዋጋው ተቀይሯል፣ ቀድሞ"
+
+msgid "Price updated from %(amount)s ETB."
+msgstr "ዋጋው ከቀድሞው %(amount)s ብር ተቀይሯል።"
+
+msgid "Products"
+msgstr "ምርቶች"
+
+msgid "Profile updated."
+msgstr "መገለጫው ታድሷል።"
+
+msgid "Quantity"
+msgstr "ብዛት"
+
+msgid "Quantity for %(name)s"
+msgstr "የ %(name)s ብዛት"
+
+msgid "Quantity must be a number."
+msgstr "ብዛቱ ቁጥር መሆን አለበት።"
+
+msgid "Quantity must be at least 1."
+msgstr "ብዛቱ ቢያንስ 1 መሆን አለበት።"
+
+msgid "Reason for declining (optional)"
+msgstr "ውድቅ የማድረግ ምክንያት (አማራጭ)"
+
+msgid "Received"
+msgstr "ተቀብለናል"
+
+msgid "Record commission received"
+msgstr "የተቀበልነውን ኮሚሽን መዝግብ"
+
+msgid "Recorded as received"
+msgstr "እንደተቀበልነው የተመዘገበ"
+
+msgid "Reduce the quantity to %(max)s or fewer."
+msgstr "ብዛቱን ወደ %(max)s ወይም ከዚያ በታች ይቀንሱ።"
+
+msgid "Refresh the commission report before recording payment."
+msgstr "ክፍያውን ከመመዝገብዎ በፊት የኮሚሽን ሪፖርቱን ያድሱ።"
+
+msgid "Refunded"
+msgstr "ገንዘቡ ተመልሷል"
+
+msgid "Rejected by the shop"
+msgstr "ሱቁ ውድቅ አድርጓል"
+
+msgid "Remove"
+msgstr "አስወግድ"
+
+msgid "Remove %(name)s"
+msgstr "%(name)sን አስወግድ"
+
+msgid "Remove an item before adding another to this draft."
+msgstr "ሌላ ምርት ወደዚህ ረቂቅ ከመጨመርዎ በፊት አንድ ምርት ያስወግዱ።"
+
+msgid "Reorder"
+msgstr "እንደገና እዘዝ"
+
+msgid "Reorder from"
+msgstr "እንደገና ይዘዙ ከ"
+
+msgid "Replace cart and add"
+msgstr "ጋሪውን ተካ እና ጨምር"
+
+msgid "Replace cart and review"
+msgstr "ጋሪውን ተካ እና ገምግም"
+
+msgid "Replace the items in my current cart"
+msgstr "በአሁኑ ጋሪዬ ውስጥ ያሉትን ምርቶች ተካ"
+
+msgid "Request a new verification code first."
+msgstr "መጀመሪያ አዲስ የማረጋገጫ ኮድ ይጠይቁ።"
+
+msgid "Request another code"
+msgstr "ሌላ ኮድ ጠይቅ"
+
+msgid "Request verification code"
+msgstr "የማረጋገጫ ኮድ ጠይቅ"
+
+msgid "Required."
+msgstr "ያስፈልጋል።"
+
+msgid "Reset password"
+msgstr "የይለፍ ቃል እንደገና አዘጋጅ"
+
+msgid "Reset password by SMS"
+msgstr "የይለፍ ቃል በኤስኤምኤስ እንደገና አዘጋጅ"
+
+msgid "Restock"
+msgstr "ወደ ሽያጭ መልስ"
+
+msgid "Restore and review cart"
+msgstr "ጋሪውን መልስ እና ገምግም"
+
+msgid "Return to the home page"
+msgstr "ወደ መነሻ ገጽ ተመለስ"
+
+msgid "Review and confirm before replacing your current cart."
+msgstr "ያለውን ጋሪዎን ከመተካትዎ በፊት ይገምግሙ እና ያረጋግጡ።"
+
+msgid "Review cart draft"
+msgstr "የጋሪውን ረቂቅ ይገምግሙ"
+
+msgid "Review draft"
+msgstr "ረቂቁን ይገምግሙ"
+
+msgid "Review reorder"
+msgstr "ድጋሚ ትዕዛዙን ይገምግሙ"
+
+msgid "Review reorder %(code)s"
+msgstr "ድጋሚ ትዕዛዝ %(code)sን ይገምግሙ"
+
+msgid "Review the cart before ordering. The shop or items have changed."
+msgstr "ከማዘዝዎ በፊት ጋሪውን ይገምግሙ። ሱቁ ወይም ምርቶቹ ተቀይረዋል።"
+
+msgid "Review the latest prices before placing the order."
+msgstr "ትዕዛዙን ከማስገባትዎ በፊት የአሁኑን ዋጋ ይገምግሙ።"
+
+msgid "Review your cart before placing the order."
+msgstr "ትዕዛዙን ከማስገባትዎ በፊት ጋሪዎን ይገምግሙ።"
+
+msgid "Rider"
+msgstr "አድራሽ"
+
+msgid "Rider access required."
+msgstr "የአድራሽ መለያ ያስፈልጋል።"
+
+msgid "Save a delivery address to place this order."
+msgstr "ይህን ትዕዛዝ ለማስገባት የማድረሻ አድራሻ ያስቀምጡ።"
+
+msgid "Save address"
+msgstr "አድራሻ አስቀምጥ"
+
+msgid "Save an address"
+msgstr "አድራሻ አስቀምጥ"
+
+msgid "Save an address to see shops that deliver to you."
+msgstr "ወደ እርስዎ የሚያደርሱ ሱቆችን ለማየት አድራሻ ያስቀምጡ።"
+
+msgid "Save compound"
+msgstr "ግቢ አስቀምጥ"
+
+msgid "Save new password"
+msgstr "አዲሱን የይለፍ ቃል አስቀምጥ"
+
+msgid "Save profile"
+msgstr "መገለጫ አስቀምጥ"
+
+msgid "Save settings"
+msgstr "ቅንብሮችን አስቀምጥ"
+
+msgid "Save your delivery address and verify your phone number to start ordering."
+msgstr "ማዘዝ ለመጀመር የማድረሻ አድራሻዎን ያስቀምጡ እና ስልክ ቁጥርዎን ያረጋግጡ።"
+
+msgid "Saved addresses"
+msgstr "የተቀመጡ አድራሻዎች"
+
+msgid "Saved menus"
+msgstr "የተቀመጡ የምርት ዝርዝሮች"
+
+msgid "Saved to your cart draft."
+msgstr "በጋሪዎ ረቂቅ ውስጥ ተቀምጧል።"
+
+msgid "Search"
+msgstr "ፈልግ"
+
+msgid "Search results"
+msgstr "የፍለጋ ውጤቶች"
+
+msgid "See nearby shops"
+msgstr "የአቅራቢያ ሱቆችን አሳይ"
+
+msgid "Select a valid choice. %(value)s is not one of the available choices."
+msgstr "%(value)s ከሚገኙት አማራጮች አንዱ አይደለም።"
+
+msgid "Select a valid choice. That choice is not one of the available choices."
+msgstr "ከሚገኙት አማራጮች አንዱን ይምረጡ።"
+
+msgid "Send application/json."
+msgstr "መረጃውን በJSON ቅርጸት ይላኩ።"
+
+msgid "September"
+msgstr "ሴፕቴምበር"
+
+msgid "Set a password before disconnecting Telegram."
+msgstr "ቴሌግራምን ከማቋረጥዎ በፊት የይለፍ ቃል ያዘጋጁ።"
+
+msgid "Set a password by SMS"
+msgstr "የይለፍ ቃል በኤስኤምኤስ አዘጋጅ"
+
+msgid "Set a password or enable SMS before disconnecting Telegram."
+msgstr "ቴሌግራምን ከማቋረጥዎ በፊት የይለፍ ቃል ያዘጋጁ ወይም ኤስኤምኤስ ያንቁ።"
+
+msgid "Settlement"
+msgstr "ክፍያ ሁኔታ"
+
+msgid "Shop"
+msgstr "ሱቅ"
+
+msgid "Shop address"
+msgstr "የሱቁ አድራሻ"
+
+msgid "Shop availability"
+msgstr "የሱቅ መክፈቻ ሁኔታ"
+
+msgid "Shop local"
+msgstr "በአካባቢዎ ይግዙ"
+
+msgid "Shop location"
+msgstr "የሱቅ መገኛ"
+
+msgid "Shop location saved."
+msgstr "የሱቁ መገኛ ተቀምጧል።"
+
+msgid "Shop map"
+msgstr "የሱቁ ካርታ"
+
+msgid "Shop or product"
+msgstr "ሱቅ ወይም ምርት"
+
+msgid "Shop orders"
+msgstr "የሱቅ ትዕዛዞች"
+
+msgid "Shop settings"
+msgstr "የሱቅ ቅንብሮች"
+
+msgid "Sign in"
+msgstr "ግባ"
+
+msgid "Sign in again to receive new orders."
+msgstr "አዲስ ትዕዛዞችን ለመቀበል እንደገና ይግቡ።"
+
+msgid "Sign in first."
+msgstr "መጀመሪያ ይግቡ።"
+
+msgid "Sign out"
+msgstr "ውጣ"
+
+msgid "Sign-in failed. Check your phone number and password."
+msgstr "መግባት አልተቻለም። ስልክ ቁጥርዎን እና የይለፍ ቃልዎን ያረጋግጡ።"
+
+msgid "Skip to content"
+msgstr "ወደ ዋናው ይዘት ይሂዱ"
+
+msgid "Sold out"
+msgstr "አልቋል"
+
+msgid "Start a cart from"
+msgstr "ጋሪ ይጀምሩ ከ"
+
+msgid "Start another cart"
+msgstr "ሌላ ጋሪ ጀምር"
+
+msgid "Stock controls"
+msgstr "የምርት ክምችት መቆጣጠሪያ"
+
+msgid "Subtotal"
+msgstr "የምርቶች ድምር"
+
+msgid "Suspended"
+msgstr "ታግዷል"
+
+msgid "Telegram"
+msgstr "ቴሌግራም"
+
+msgid "Telegram disconnected."
+msgstr "የቴሌግራም ግንኙነት ተቋርጧል።"
+
+msgid "That address belongs to someone else."
+msgstr "ያ አድራሻ የሌላ ሰው ነው።"
+
+msgid "That user is not a rider."
+msgstr "ይህ ተጠቃሚ አድራሽ አይደለም።"
+
+msgid "The connection dropped before we could confirm the result. Try again."
+msgstr "ውጤቱ ሳይረጋገጥ ግንኙነቱ ተቋርጧል። እንደገና ይሞክሩ።"
+
+msgid "The current password is wrong."
+msgstr "የአሁኑ የይለፍ ቃል ትክክል አይደለም።"
+
+msgid "The delivery compound needs a GPS pin."
+msgstr "የማድረሻ ግቢው የጂፒኤስ መገኛ ነጥብ ያስፈልገዋል።"
+
+msgid "The delivery fee changed. Review the new total before placing your order."
+msgstr "የማድረሻ ክፍያው ተቀይሯል። ከማዘዝዎ በፊት አዲሱን ጠቅላላ ዋጋ ይገምግሙ።"
+
+msgid "The items from this order are currently unavailable."
+msgstr "የዚህ ትዕዛዝ ምርቶች በአሁኑ ጊዜ የሉም።"
+
+msgid "The items in this draft are currently unavailable."
+msgstr "በዚህ ረቂቅ ያሉት ምርቶች አሁን የሉም።"
+
+msgid "The menu changed. Review the current prices and quantities before placing your order."
+msgstr "የምርት ዝርዝሩ ተቀይሯል። ከማዘዝዎ በፊት የአሁኑን ዋጋ እና ብዛት ይገምግሙ።"
+
+msgid "The minimum order from %(shop)s is %(minimum)s ETB."
+msgstr "ከ %(shop)s የማዘዣ ዝቅተኛው መጠን %(minimum)s ብር ነው።"
+
+msgid "The password is too similar to the %(verbose_name)s."
+msgstr "የይለፍ ቃሉ ከ %(verbose_name)s ጋር በጣም ይመሳሰላል።"
+
+msgid "The passwords must match."
+msgstr "የይለፍ ቃሎቹ ተመሳሳይ መሆን አለባቸው።"
+
+msgid "The rider can't be removed at this stage."
+msgstr "አድራሹን በዚህ ደረጃ ማስወገድ አይቻልም።"
+
+msgid "The shop declined your order."
+msgstr "ሱቁ ትዕዛዝዎን ውድቅ አድርጓል።"
+
+msgid "The shop did not answer in time."
+msgstr "ሱቁ በተመደበው ጊዜ ምላሽ አልሰጠም።"
+
+msgid "The shop itself"
+msgstr "ሱቁ በራሱ"
+
+msgid "The shop must accept before a rider can claim the order."
+msgstr "አድራሹ ትዕዛዙን ከመውሰዱ በፊት ሱቁ መቀበል አለበት።"
+
+msgid "The shop will confirm availability and current prices when you restore this draft."
+msgstr "ረቂቁን ወደ ጋሪዎ ሲመልሱ የምርቶቹ መኖር እና የአሁኑ ዋጋ ይረጋገጣሉ።"
+
+msgid "There are no active products for this shop."
+msgstr "በዚህ ሱቅ ለሽያጭ የቀረበ ምርት የለም።"
+
+msgid "There are no open orders."
+msgstr "በሂደት ላይ ያለ ትዕዛዝ የለም።"
+
+msgid "There is no offline draft on this device."
+msgstr "በዚህ መሣሪያ ላይ የተቀመጠ የጋሪ ረቂቅ የለም።"
+
+msgid "This account has no shops to manage."
+msgstr "በዚህ መለያ የሚተዳደር ሱቅ የለም።"
+
+msgid "This account has no shops to report on."
+msgstr "በዚህ መለያ ሪፖርት የሚዘጋጅለት ሱቅ የለም።"
+
+msgid "This account has no shops yet."
+msgstr "በዚህ መለያ ስር ገና ሱቅ የለም።"
+
+msgid "This account is blocked."
+msgstr "ይህ መለያ ታግዷል።"
+
+msgid "This address is not currently served."
+msgstr "በአሁኑ ጊዜ ወደዚህ አድራሻ አይደርስም።"
+
+msgid "This address is outside the current delivery area."
+msgstr "ይህ አድራሻ ከማድረሻ ክልሉ ውጭ ነው።"
+
+msgid "This building has floors 0 to %(floors)s."
+msgstr "ይህ ሕንፃ ከመሬት ወለል እስከ %(floors)sኛ ፎቅ አለው።"
+
+msgid "This cart draft could not be read."
+msgstr "የጋሪውን ረቂቅ ማንበብ አልተቻለም።"
+
+msgid "This device could not save the cart draft."
+msgstr "ይህ መሣሪያ የጋሪውን ረቂቅ ማስቀመጥ አልቻለም።"
+
+msgid "This field is required."
+msgstr "ይህን መረጃ ማስገባት ያስፈልጋል።"
+
+msgid "This form expired. Reload the page and try again."
+msgstr "የቅጹ ጊዜ አልፏል። ገጹን አድሰው እንደገና ይሞክሩ።"
+
+msgid "This item is at its saved quantity limit."
+msgstr "ይህ ምርት የተቀመጠውን የብዛት ገደብ ደርሷል።"
+
+msgid "This item is no longer available."
+msgstr "ይህ ምርት አልቋል።"
+
+msgid "This order already has a rider."
+msgstr "ለዚህ ትዕዛዝ አስቀድሞ አድራሽ ተመድቧል።"
+
+msgid "This order expired before the shop accepted it."
+msgstr "ሱቁ ከመቀበሉ በፊት የትዕዛዙ ጊዜ አልፏል።"
+
+msgid "This order is already '%(status)s', so that isn't possible."
+msgstr "የትዕዛዙ ሁኔታ «%(status)s» ስለሆነ ይህን ማድረግ አይቻልም።"
+
+msgid "This page could not be loaded."
+msgstr "ይህን ገጽ መጫን አልተቻለም።"
+
+msgid "This password is entirely numeric."
+msgstr "የይለፍ ቃሉ ቁጥሮችን ብቻ ይዟል።"
+
+msgid "This password is too common."
+msgstr "ይህ የይለፍ ቃል ብዙ ሰዎች የሚጠቀሙበት ነው።"
+
+msgid "This phone number is already registered."
+msgstr "ይህ ስልክ ቁጥር አስቀድሞ ተመዝግቧል።"
+
+msgid "This registration could not be completed. Check your address or sign in."
+msgstr "ምዝገባውን ማጠናቀቅ አልተቻለም። አድራሻዎን ያረጋግጡ ወይም ይግቡ።"
+
+msgid "This rider is off duty or already has enough orders."
+msgstr "አድራሹ በሥራ ላይ አይደለም ወይም በቂ ትዕዛዞች አሉት።"
+
+msgid "This shop always delivers its own orders."
+msgstr "ይህ ሱቅ ትዕዛዞቹን ሁልጊዜ በራሱ ያደርሳል።"
+
+msgid "This shop doesn't deliver to this address. Choose another address to continue."
+msgstr "ይህ ሱቅ ወደዚህ አድራሻ አያደርስም። ለመቀጠል ሌላ አድራሻ ይምረጡ።"
+
+msgid "This shop has no available items."
+msgstr "በዚህ ሱቅ አሁን ምርቶች የሉም።"
+
+msgid "This shop is closed or outside your compound's delivery area."
+msgstr "ይህ ሱቅ ዝግ ነው ወይም ወደ ግቢዎ አያደርስም።"
+
+msgid "This shop is closed to new orders."
+msgstr "ይህ ሱቅ አዲስ ትዕዛዝ እየተቀበለ አይደለም።"
+
+msgid "This shop is closed."
+msgstr "ይህ ሱቅ ዝግ ነው።"
+
+msgid "This shop is no longer available."
+msgstr "ይህ ሱቅ ከአሁን በኋላ አይገኝም።"
+
+msgid "This shop is not set up to deliver itself."
+msgstr "ይህ ሱቅ በራሱ ለማድረስ አልተዘጋጀም።"
+
+msgid "This shop is unavailable. Choose another shop nearby."
+msgstr "ይህ ሱቅ አይገኝም። በአቅራቢያ ሌላ ሱቅ ይምረጡ።"
+
+msgid "Timed out"
+msgstr "ጊዜው አልፏል"
+
+msgid "Tip"
+msgstr "ጉርሻ"
+
+msgid "Total"
+msgstr "ጠቅላላ ዋጋ"
+
+msgid "Total commission"
+msgstr "ጠቅላላ ኮሚሽን"
+
+msgid "Try again later."
+msgstr "ቆይተው እንደገና ይሞክሩ።"
+
+msgid "Turn on Open as Web App if Safari shows that option."
+msgstr "ሳፋሪ «እንደ ድረ መተግበሪያ ክፈት» የሚለውን አማራጭ ካሳየ ያንቁት።"
+
+msgid "Unavailable items left out"
+msgstr "የሌሉ ምርቶች ተትተዋል"
+
+msgid "Unsupported account field."
+msgstr "ይህን የመለያ መረጃ ማሻሻል አይቻልም።"
+
+msgid "Update cart"
+msgstr "ጋሪ አዘምን"
+
+msgid "Update password"
+msgstr "የይለፍ ቃል አዘምን"
+
+msgid "Update the unavailable items before continuing."
+msgstr "ከመቀጠልዎ በፊት የሌሉትን ምርቶች ከጋሪዎ ያስወግዱ።"
+
+msgid "Use letters and numbers only."
+msgstr "ፊደላትንና ቁጥሮችን ብቻ ይጠቀሙ።"
+
+msgid "Use sign in if you already have an account."
+msgstr "አስቀድሞ መለያ ካለዎት ይግቡ።"
+
+msgid "Use sign in or contact support."
+msgstr "ይግቡ ወይም ድጋፍ ይጠይቁ።"
+
+msgid "Use this address"
+msgstr "ይህን አድራሻ ተጠቀም"
+
+msgid "Use verification code to set your password."
+msgstr "የይለፍ ቃልዎን ለማዘጋጀት የማረጋገጫ ኮዱን ይጠቀሙ።"
+
+msgid "Vendor"
+msgstr "ሻጭ"
+
+msgid "Verification code"
+msgstr "የማረጋገጫ ኮድ"
+
+msgid "Verification service unavailable. Try again shortly."
+msgstr "የማረጋገጫ አገልግሎቱ ለጊዜው አይገኝም። ትንሽ ቆይተው ይሞክሩ።"
+
+msgid "Verification unavailable. Register or contact support."
+msgstr "ማረጋገጥ አልተቻለም። ይመዝገቡ ወይም ድጋፍ ይጠይቁ።"
+
+msgid "Verify and continue"
+msgstr "አረጋግጥ እና ቀጥል"
+
+msgid "Verify and find nearby shops"
+msgstr "አረጋግጥ እና የአቅራቢያ ሱቆችን ፈልግ"
+
+msgid "Verify password reset"
+msgstr "የይለፍ ቃል ለውጥን ያረጋግጡ"
+
+msgid "Verify phone"
+msgstr "ስልክ ቁጥር አረጋግጥ"
+
+msgid "Verify your phone"
+msgstr "ስልክ ቁጥርዎን ያረጋግጡ"
+
+msgid "View cart"
+msgstr "ጋሪውን ይመልከቱ"
+
+msgid "View compound map"
+msgstr "የግቢውን ካርታ ይመልከቱ"
+
+msgid "View menu"
+msgstr "የምርት ዝርዝሩን ይመልከቱ"
+
+msgid "View month"
+msgstr "ወሩን ይመልከቱ"
+
+msgid "View order"
+msgstr "ትዕዛዙን ይመልከቱ"
+
+msgid "View saved map pin"
+msgstr "የተቀመጠውን የካርታ ነጥብ ይመልከቱ"
+
+msgid "Waiting for the customer to confirm receipt."
+msgstr "ደንበኛው መቀበሉን እስኪያረጋግጥ በመጠባበቅ ላይ።"
+
+msgid "Waiting for the shop"
+msgstr "የሱቁን ምላሽ በመጠባበቅ ላይ"
+
+msgid "Water and drinks"
+msgstr "ውሃ እና መጠጦች"
+
+msgid "We could not send a verification code. Try again shortly."
+msgstr "የማረጋገጫ ኮድ መላክ አልተቻለም። ትንሽ ቆይተው ይሞክሩ።"
+
+msgid "We could not send another code. Try again shortly."
+msgstr "ሌላ ኮድ መላክ አልተቻለም። ትንሽ ቆይተው ይሞክሩ።"
+
+msgid "Work"
+msgstr "ሥራ"
+
+msgid "You already saved this delivery address."
+msgstr "ይህን የማድረሻ አድራሻ አስቀድመው አስቀምጠዋል።"
+
+msgid "You can order at most %(max)s of %(item)s."
+msgstr "ከ %(item)s ቢበዛ %(max)s ማዘዝ ይችላሉ።"
+
+msgid "You can order up to %(max_per_order)s of %(name)s."
+msgstr "ከ %(name)s እስከ %(max_per_order)s ድረስ ማዘዝ ይችላሉ።"
+
+msgid "You do not have access to this page."
+msgstr "ይህን ገጽ ለማየት ፈቃድ የለዎትም።"
+
+msgid "You haven't placed an order yet."
+msgstr "እስካሁን ትዕዛዝ አላስገቡም።"
+
+msgid "Your basket is empty."
+msgstr "ጋሪዎ ባዶ ነው።"
+
+msgid "Your cart"
+msgstr "ጋሪዎ"
+
+msgid "Your cart changed. Review the current items and quantities before placing the order."
+msgstr "ጋሪዎ ተቀይሯል። ትዕዛዙን ከማስገባትዎ በፊት ምርቶቹንና ብዛታቸውን ይገምግሙ።"
+
+msgid "Your cart is empty."
+msgstr "ጋሪዎ ባዶ ነው።"
+
+msgid "Your cart is from another shop."
+msgstr "በጋሪዎ ያሉት ምርቶች ከሌላ ሱቅ ናቸው።"
+
+msgid "Your deliverTULU %(purpose)s verification code is %(code)s. It expires in 15 minutes. Do not share it."
+msgstr "የ deliverTULU %(purpose)s ማረጋገጫ ኮድዎ %(code)s ነው። ኮዱ በ15 ደቂቃ ውስጥ ጊዜው ያልፋል። ለሌላ ሰው አያጋሩ።"
+
+msgid "Your details"
+msgstr "የእርስዎ መረጃ"
+
+msgid "Your offline cart draft is ready to review."
+msgstr "የተቀመጠውን የጋሪ ረቂቅዎን መገምገም ይችላሉ።"
+
+msgid "Your order"
+msgstr "ትዕዛዝዎ"
+
+msgid "You’re offline. Sign-in, checkout, and live updates need a connection."
+msgstr "ከኢንተርኔት ጋር አልተገናኙም። ለመግባት፣ ለማዘዝ እና የቀጥታ መረጃን ለማየት ግንኙነት ያስፈልጋል።"
+
+msgid "You’re viewing saved information. Reconnect for current prices and checkout."
+msgstr "የተቀመጠ መረጃ እያዩ ነው። የአሁኑን ዋጋ ለማየት እና ለማዘዝ ከኢንተርኔት ጋር እንደገና ይገናኙ።"
+
+msgid "apr"
+msgstr "ኤፕሪል"
+
+msgid "aug"
+msgstr "ኦገስት"
+
+msgid "dec"
+msgstr "ዲሴምበር"
+
+msgid "email"
+msgstr "ኢሜይል"
+
+msgid "feb"
+msgstr "ፌብ"
+
+msgid "full name"
+msgstr "ሙሉ ስም"
+
+msgid "jan"
+msgstr "ጃን"
+
+msgid "jul"
+msgstr "ጁላይ"
+
+msgid "jun"
+msgstr "ጁን"
+
+msgid "km"
+msgstr "ኪ.ሜ."
+
+msgid "mar"
+msgstr "ማርች"
+
+msgid "may"
+msgstr "ሜይ"
+
+msgid "nov"
+msgstr "ኖቬምበር"
+
+msgid "oct"
+msgstr "ኦክቶበር"
+
+msgid "password reset"
+msgstr "የይለፍ ቃል ለውጥ"
+
+msgid "phone"
+msgstr "ስልክ"
+
+msgid "registration"
+msgstr "የምዝገባ"
+
+msgid "sep"
+msgstr "ሴፕቴምበር"
+
+msgid "sign-in"
+msgstr "የመግቢያ"
+
+msgid "waiting"
+msgstr "በመጠባበቅ ላይ"
+
+msgid "Commission received for %(count)d order."
+msgid_plural "Commission received for %(count)d orders."
+msgstr[0] "ለ %(count)d ትዕዛዝ ኮሚሽን ተቀብለናል።"
+msgstr[1] "ለ %(count)d ትዕዛዞች ኮሚሽን ተቀብለናል።"
+
+msgid "This password is too short. It must contain at least %(min_length)d character."
+msgid_plural "This password is too short. It must contain at least %(min_length)d characters."
+msgstr[0] "የይለፍ ቃሉ አጭር ነው። ቢያንስ %(min_length)d ፊደል መያዝ አለበት።"
+msgstr[1] "የይለፍ ቃሉ አጭር ነው። ቢያንስ %(min_length)d ፊደላት መያዝ አለበት።"
+
+msgid "Ensure this value has at most %(limit_value)d character (it has %(show_value)d)."
+msgid_plural "Ensure this value has at most %(limit_value)d characters (it has %(show_value)d)."
+msgstr[0] "ያስገቡት ጽሑፍ %(show_value)d ፊደል አለው፤ ገደቡ %(limit_value)d ነው።"
+msgstr[1] "ያስገቡት ጽሑፍ %(show_value)d ፊደላት አሉት፤ ገደቡ %(limit_value)d ነው።"

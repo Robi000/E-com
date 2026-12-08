@@ -1,0 +1,9 @@
+{% extends "admin/index.html" %}
+
+{% block content %}
+  <div class="mb-4">
+    <a class="inline-flex rounded-default border border-base-200 px-4 py-2 font-semibold text-primary-600 dark:border-base-700 dark:text-primary-500"
+       href="{% url 'operations_overview' %}">Open operations overview</a>
+  </div>
+  {{ block.super }}
+{% endblock %}

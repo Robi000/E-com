@@ -1,0 +1,6 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block content %}
+<h1>{% translate "Page not found" %}</h1>
+<a href="{% url 'home' %}">{% translate "Return to the home page" %}</a>
+{% endblock %}

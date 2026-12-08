@@ -1,0 +1,114 @@
+{% load static i18n %}
+{% get_current_language as language %}
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#E30519">
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <link rel="apple-touch-icon" href="{% static 'pwa/apple-touch-icon.png' %}">
+  {% include 'pwa/client_messages.html' %}
+  <title>{% block title %}deliverTULU{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% static 'image/logo/LOGO.png' %}">
+  <link rel="stylesheet" href="{% static 'marketplace/delivery.css' %}">
+  <script src="{% static 'marketplace/storefront.min.js' %}" defer></script>
+</head>
+<body data-shell-user="{{ user.pk|default:'guest' }}">
+  <a class="skip-link" href="#main-content">{% translate "Skip to content" %}</a>
+  {% url 'orders:customer' as customer_orders_url %}
+  {% with route=request.resolver_match.view_name %}
+  <header class="site-header">
+    <div class="frame header-inner">
+      <a class="brand" href="{% if user.is_rider %}{% url 'orders:rider' %}{% elif user.is_vendor or user.is_staff %}{% url 'orders:vendor' %}{% else %}{% url 'marketplace:shops' %}{% endif %}">
+        <img src="{% static 'image/logo/LOGO.png' %}" alt="deliverTULU" width="1254" height="1254">
+      </a>
+      <nav class="role-nav" aria-label="{% translate 'Main navigation' %}">
+        {% if user.is_rider %}
+          <a href="{% url 'orders:rider' %}" aria-current="page">{% translate "Active deliveries" %}</a>
+        {% elif user.is_vendor or user.is_staff %}
+          <a href="{% url 'orders:vendor' %}" {% if route != 'orders:commissions' and route != 'marketplace:location' and request.GET.tab != 'products' %}aria-current="page"{% endif %}>{% translate "Orders" %}</a>
+          <a href="{% url 'orders:vendor' %}?tab=products" {% if request.GET.tab == 'products' or route == 'marketplace:location' %}aria-current="page"{% endif %}>{% translate "Products" %}</a>
+          <a href="{% url 'orders:commissions' %}" {% if route == 'orders:commissions' %}aria-current="page"{% endif %}>{% translate "Commissions" %}</a>
+        {% else %}
+          <a href="{% url 'marketplace:shops' %}" {% if route == 'marketplace:shops' or route == 'marketplace:menu' %}aria-current="page"{% endif %}>{% translate "Shop" %}</a>
+          {% if user.is_authenticated %}
+            <a href="{% url 'orders:customer' %}" {% if route == 'orders:customer' or route == 'orders:detail' %}aria-current="page"{% endif %}>{% translate "My orders" %}</a>
+          {% else %}
+            <a href="{% url 'accounts:auth' %}?next={{ customer_orders_url|urlencode }}" data-drawer>{% translate "My orders" %}</a>
+          {% endif %}
+        {% endif %}
+      </nav>
+      <div class="account-nav">
+        <form action="{% url 'set_language' %}" method="post" class="language-switch">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          {% if language == 'am' %}
+            <button class="quiet-control" name="language" value="en" lang="en">English</button>
+          {% else %}
+            <button class="quiet-control" name="language" value="am" lang="am">አማርኛ</button>
+          {% endif %}
+        </form>
+        {% if storefront %}
+          <a class="button secondary cart-link" href="{% url 'marketplace:cart' %}" data-drawer>
+            {% translate "Cart" %} <span class="cart-count" data-cart-count>{{ storefront.cart_count }}</span>
+          </a>
+        {% endif %}
+        {% if user.is_authenticated %}
+          {% if user.is_staff %}<a class="quiet-control" href="{% url 'operations_overview' %}">{% translate "Admin" %}</a>{% endif %}
+          <a class="quiet-control" href="{% url 'accounts:account' %}" data-drawer>{% translate "Account" %}</a>
+        {% else %}
+          <a class="button secondary" href="{% url 'accounts:auth' %}" data-drawer>{% translate "Sign in" %}</a>
+        {% endif %}
+      </div>
+    </div>
+    {% if storefront %}
+      <div class="storefront-bar">
+        <div class="frame flex flex-wrap items-center justify-between gap-x-3">
+          <a class="quiet-control font-semibold" href="{% url 'marketplace:compound' %}" data-drawer>
+            {% if storefront.compound %}{{ storefront.compound.display_name }}{% else %}{% translate "Choose your compound" %}{% endif %}
+          </a>
+          {% if storefront.compound.has_coordinates %}
+            <span class="muted text-sm">{{ storefront.compound.delivery_fee|floatformat:2 }} {% translate "ETB delivery" %}</span>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </header>
+  {% endwith %}
+  <main id="main-content" class="frame main" tabindex="-1">
+    <p class="notice" data-live-offline hidden role="status">{% translate "You’re offline. Sign-in, checkout, and live updates need a connection." %} <a href="{% url 'offline' %}?lang={{ language }}">{% translate "Saved menus" %}</a></p>
+    {% if storefront %}
+      <p class="notice" data-live-draft hidden role="status">{% translate "Your offline cart draft is ready to review." %} <a href="{% url 'marketplace:draft' %}">{% translate "Review draft" %}</a></p>
+    {% endif %}
+    {% if user.is_authenticated and user.is_customer %}
+      <div class="notice update" data-order-updates="{% url 'orders:updates' %}" data-user="{{ user.pk }}" hidden>
+        <ul role="status" aria-live="polite" data-update-messages></ul>
+        <button type="button" class="link-button" data-dismiss aria-label="{% translate 'Dismiss order update' %}">{% translate "Dismiss" %}</button>
+      </div>
+      <script src="{% static 'marketplace/updates.min.js' %}" defer></script>
+    {% endif %}
+    <div class="page-content" data-app-page>
+      {% for message in messages %}
+        <div class="notice {{ message.tags }}" role="status">{{ message }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+  <footer class="frame pwa-footer">
+    <button class="secondary" type="button" data-install-app hidden>{% translate "Install app" %}</button>
+    <details data-ios-install hidden>
+      <summary>{% translate "Install app" %}</summary>
+      <p>{% translate "In Safari, open Share, choose Add to Home Screen, and tap Add." %}</p>
+      <p>{% translate "Turn on Open as Web App if Safari shows that option." %}</p>
+    </details>
+  </footer>
+  <dialog class="app-drawer" aria-labelledby="drawer-title" data-app-drawer>
+    <div class="drawer-header">
+      <h2 id="drawer-title" data-drawer-title>{% translate "Details" %}</h2>
+      <button class="drawer-close" type="button" data-drawer-close aria-label="{% translate 'Close drawer' %}">×</button>
+    </div>
+    <div class="page-content drawer-content" data-drawer-body></div>
+  </dialog>
+</body>
+</html>

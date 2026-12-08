@@ -1,0 +1,18 @@
+{% load i18n %}
+{% if order.is_pending %}
+  <form action="{% url 'orders:vendor_decision' order.code %}" method="post">
+    {% csrf_token %}
+    {% if show_decline_reason %}
+      <div class="decision-note">
+        <label for="decline-reason">{% translate "Reason for declining (optional)" %}</label>
+        <input id="decline-reason" name="reason" maxlength="200">
+      </div>
+    {% endif %}
+    <div class="actions">
+      <button type="submit" name="decision" value="accept">{% translate "Accept and start delivery" %}</button>
+      <button class="secondary" type="submit" name="decision" value="reject">{% translate "Decline" %}</button>
+    </div>
+  </form>
+{% elif order.is_active %}
+  <p class="muted">{% translate "Waiting for the customer to confirm receipt." %}</p>
+{% endif %}

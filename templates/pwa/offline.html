@@ -1,0 +1,7 @@
+{% extends "pwa/shell.html" %}
+{% load i18n %}
+{% block content %}
+<h1>{% translate "Saved menus" %}</h1>
+<ul class="panel padded line-items" data-saved-menus hidden></ul>
+<p class="empty-panel" data-no-saved-menus>{% translate "Menus you open online appear here for offline browsing." %}</p>
+{% endblock %}

@@ -1,43 +1,19 @@
-"""
-marketplace/models.py
-
-Everything about WHERE things are and WHAT is for sale. Five models:
-
-    Compound          a group of blocks, with its delivery fee, gate and handover notes
-    Block             one building: GPS point, landmark, floors, households
-    CompoundDistance  hand-filled walking minutes between two compounds
-    Vendor            a shop, with logo, cover, open/closed switch, hours and commission
-    Product           an item a vendor sells, with a photograph and a "finished" toggle
-
-Works with accounts/models.py:
-    Vendor.owner          -> accounts.User   (related_name="vendors")
-    SavedAddress.block    -> marketplace.Block
-    RiderProfile.current_compound -> marketplace.Compound
-
-The "closest vendor" logic needs no GPS and no GeoDjango:
-    same compound = closest, otherwise the walking minutes you typed into
-    CompoundDistance, then only open vendors, nearest first.
-"""
+"""Compounds, buildings, and shops with GPS-based service areas."""
 
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models, transaction
-from django.db.models import Count, F, Q, Sum
+from django.db import models
+from django.db.models import Case, Count, F, FloatField, Q, Sum, Value, When
+from django.db.models.functions import ASin, Cast, Cos, Greatest, Least, Lower, Power, Radians, Sin, Sqrt
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-DISTANCE_CACHE_KEY = "marketplace:distance_map:v1"
-DISTANCE_CACHE_SECONDS = 60 * 60 * 24
-UNREACHABLE = 999  # "no walking time recorded"
-
-
-def _pk(obj):
-    """Accept a model instance or a plain id."""
-    return getattr(obj, "pk", obj)
+EARTH_RADIUS_KM = 6371.0088
+GPS_PIN = Q(latitude__range=(-90, 90), longitude__range=(-180, 180))
+BLOCK_GPS_PIN = Q(block__latitude__range=(-90, 90), block__longitude__range=(-180, 180))
 
 
 def _is_logged_in(user):
@@ -63,6 +39,38 @@ def _directions_link(lat, lng):
     return f"https://www.google.com/maps/dir/?api=1&destination={lat},{lng}"
 
 
+class GPSLocation(models.Model):
+    latitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True,
+        validators=[MinValueValidator(-90), MaxValueValidator(90)],
+    )
+    longitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True,
+        validators=[MinValueValidator(-180), MaxValueValidator(180)],
+    )
+
+    class Meta:
+        abstract = True
+
+    @property
+    def coordinates(self):
+        if (
+            self.latitude is not None and self.longitude is not None
+            and -90 <= self.latitude <= 90 and -180 <= self.longitude <= 180
+        ):
+            return self.latitude, self.longitude
+        return None
+
+    @property
+    def has_coordinates(self):
+        return self.coordinates is not None
+
+    def clean(self):
+        super().clean()
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValidationError(_("Enter both latitude and longitude, or leave both blank."))
+
+
 # --------------------------------------------------------------------------
 # Compound
 # --------------------------------------------------------------------------
@@ -71,6 +79,9 @@ def _directions_link(lat, lng):
 class CompoundQuerySet(models.QuerySet):
     def active(self):
         return self.filter(is_active=True)
+
+    def missing_gps(self):
+        return self.exclude(GPS_PIN)
 
     def with_counts(self):
         """Adds block_count and household_count in one query."""
@@ -86,7 +97,7 @@ class CompoundQuerySet(models.QuerySet):
         return self.filter(name__iexact=(name or "").strip()).first()
 
 
-class Compound(models.Model):
+class Compound(GPSLocation):
     name = models.CharField(
         max_length=20, unique=True, help_text=_("Short code, e.g. C1. Used in addresses.")
     )
@@ -100,14 +111,13 @@ class Compound(models.Model):
         validators=[MinValueValidator(0)],
         help_text=_("ETB charged to customers living in this compound."),
     )
+    address = models.CharField(max_length=200, blank=True, help_text=_("Street address or landmark."))
     gate_note = models.CharField(
         max_length=200, blank=True, help_text=_("Which gate riders should use.")
     )
     handover_note = models.CharField(
         max_length=200, blank=True, help_text=_("Where the rider waits or hands over.")
     )
-    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
-    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     is_active = models.BooleanField(
         default=True, help_text=_("Untick to pause deliveries to this compound.")
     )
@@ -164,47 +174,12 @@ class Compound(models.Model):
     # ---- maps -------------------------------------------------------------
 
     @property
-    def has_coordinates(self):
-        return self.latitude is not None and self.longitude is not None
-
-    @property
     def map_link(self):
-        return _maps_link(self.latitude, self.longitude)
+        return _maps_link(*self.coordinates) if self.has_coordinates else None
 
     @property
     def directions_link(self):
-        return _directions_link(self.latitude, self.longitude)
-
-    # ---- distances --------------------------------------------------------
-
-    def walk_minutes_to(self, other):
-        """0 for itself, UNREACHABLE (999) if you never entered a time."""
-        return CompoundDistance.minutes_between(self, other)
-
-    def nearby(self, max_minutes=10, include_self=False):
-        """[(compound, minutes), ...] nearest first."""
-        distances = CompoundDistance.distance_map()
-        found = {
-            other_id: minutes
-            for (from_id, other_id), minutes in distances.items()
-            if from_id == self.pk and minutes <= max_minutes
-        }
-        if include_self:
-            found[self.pk] = 0
-        compounds = {c.pk: c for c in Compound.objects.filter(pk__in=found)}
-        return sorted(
-            ((compounds[pk], minutes) for pk, minutes in found.items() if pk in compounds),
-            key=lambda pair: (pair[1], pair[0].name),
-        )
-
-    def missing_distances(self):
-        """Compounds you haven't entered a walking time for yet."""
-        known = {
-            other_id
-            for (from_id, other_id) in CompoundDistance.distance_map()
-            if from_id == self.pk
-        }
-        return Compound.objects.exclude(pk__in=known | {self.pk})
+        return _directions_link(*self.coordinates) if self.has_coordinates else None
 
     # ---- vendors ----------------------------------------------------------
 
@@ -239,6 +214,7 @@ class Compound(models.Model):
             "households": self.household_count,
             "vendors": self.vendor_count,
             "delivery_fee": self.delivery_fee,
+            "address": self.address,
             "gate": self.gate_note,
             "handover": self.handover_note,
         }
@@ -277,7 +253,7 @@ class BlockQuerySet(models.QuerySet):
             return None
 
 
-class Block(models.Model):
+class Block(GPSLocation):
     compound = models.ForeignKey(Compound, on_delete=models.CASCADE, related_name="blocks")
     number = models.PositiveIntegerField(help_text=_("The building number residents know, e.g. 94."))
     landmark = models.CharField(
@@ -292,8 +268,6 @@ class Block(models.Model):
     has_ground_handover = models.BooleanField(
         default=True, help_text=_("Can the rider hand over on the ground floor?")
     )
-    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
-    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     is_active = models.BooleanField(default=True)
 
     objects = BlockQuerySet.as_manager()
@@ -316,7 +290,13 @@ class Block(models.Model):
 
     @property
     def readable(self):
-        return f"Compound {self.compound.name}, Block {self.number}"
+        return _("Compound %(compound)s, Block %(block)s") % {"compound": self.compound.name, "block": self.number}
+
+    def delivery_address(self, floor, door):
+        level = _("Ground floor") if floor == 0 else _("Floor %(floor)s") % {"floor": floor}
+        return _("Compound %(compound)s, Block %(block)s, %(floor)s, Door %(door)s") % {
+            "compound": self.compound.name, "block": self.number, "floor": level, "door": door,
+        }
 
     @property
     def short_text(self):
@@ -347,13 +327,13 @@ class Block(models.Model):
         """What a rider should be told about getting in and handing over."""
         parts = []
         if self.compound.gate_note:
-            parts.append(f"Gate: {self.compound.gate_note}")
+            parts.append(_("Gate: %(note)s") % {"note": self.compound.gate_note})
         if self.entrance_note:
-            parts.append(f"Entrance: {self.entrance_note}")
+            parts.append(_("Entrance: %(note)s") % {"note": self.entrance_note})
         if self.landmark:
-            parts.append(f"Landmark: {self.landmark}")
+            parts.append(_("Landmark: %(note)s") % {"note": self.landmark})
         if self.has_ground_handover:
-            parts.append("Ground-floor handover available")
+            parts.append(str(_("Ground-floor handover available")))
         if self.compound.handover_note:
             parts.append(self.compound.handover_note)
         return ". ".join(parts)
@@ -361,24 +341,17 @@ class Block(models.Model):
     # ---- maps -------------------------------------------------------------
 
     @property
-    def has_coordinates(self):
-        return self.latitude is not None and self.longitude is not None
-
-    @property
     def map_link(self):
-        """Falls back to the compound's point if the block has none."""
-        link = _maps_link(self.latitude, self.longitude)
-        return link or self.compound.map_link
+        return _maps_link(*self.coordinates) if self.has_coordinates else self.compound.map_link
 
     @property
     def directions_link(self):
-        link = _directions_link(self.latitude, self.longitude)
-        return link or self.compound.directions_link
+        return _directions_link(*self.coordinates) if self.has_coordinates else self.compound.directions_link
 
     def set_coordinates(self, latitude, longitude):
-        if not (-90 <= float(latitude) <= 90 and -180 <= float(longitude) <= 180):
-            raise ValidationError(_("Latitude or longitude is out of range."))
-        self.latitude, self.longitude = latitude, longitude
+        self.latitude = self._meta.get_field("latitude").clean(latitude, self)
+        self.longitude = self._meta.get_field("longitude").clean(longitude, self)
+        self.clean()
         self.save(update_fields=["latitude", "longitude"])
 
     # ---- people and shops -------------------------------------------------
@@ -403,128 +376,6 @@ class Block(models.Model):
             return 0
         return round(100 * self.resident_count / self.households, 1)
 
-    def walk_minutes_to(self, other_block):
-        """Same compound = 0 (you said same compound is closest)."""
-        return CompoundDistance.minutes_between(self.compound_id, other_block.compound_id)
-
-
-# --------------------------------------------------------------------------
-# CompoundDistance
-# --------------------------------------------------------------------------
-
-
-class CompoundDistance(models.Model):
-    """
-    Walking time between two compounds. Enter each pair ONCE; lookups work
-    in both directions (C1 -> C2 is the same as C2 -> C1).
-    """
-
-    from_compound = models.ForeignKey(
-        Compound, on_delete=models.CASCADE, related_name="distances_from"
-    )
-    to_compound = models.ForeignKey(
-        Compound, on_delete=models.CASCADE, related_name="distances_to"
-    )
-    walk_minutes = models.PositiveSmallIntegerField(
-        validators=[MinValueValidator(1), MaxValueValidator(120)]
-    )
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["from_compound", "to_compound"], name="unique_compound_pair"
-            ),
-            models.CheckConstraint(
-                condition=~Q(from_compound=F("to_compound")), name="distance_not_to_itself"
-            ),
-        ]
-        ordering = ["from_compound__name", "walk_minutes"]
-
-    def __str__(self):
-        return f"{self.from_compound} <-> {self.to_compound}: {self.walk_minutes} min"
-
-    # ---- cache ------------------------------------------------------------
-
-    @classmethod
-    def distance_map(cls):
-        """{(a_id, b_id): minutes} in both directions, cached for a day."""
-        data = cache.get(DISTANCE_CACHE_KEY)
-        if data is None:
-            data = {}
-            for a, b, minutes in cls.objects.values_list(
-                "from_compound_id", "to_compound_id", "walk_minutes"
-            ):
-                data[(a, b)] = minutes
-                data[(b, a)] = minutes
-            cache.set(DISTANCE_CACHE_KEY, data, DISTANCE_CACHE_SECONDS)
-        return data
-
-    @classmethod
-    def clear_cache(cls):
-        cache.delete(DISTANCE_CACHE_KEY)
-
-    # ---- lookups ----------------------------------------------------------
-
-    @classmethod
-    def minutes_between(cls, a, b):
-        a, b = _pk(a), _pk(b)
-        if a == b:
-            return 0
-        return cls.distance_map().get((a, b), UNREACHABLE)
-
-    @classmethod
-    def set_distance(cls, a, b, minutes):
-        """Create or update a pair, whichever direction it was entered in."""
-        a, b = _pk(a), _pk(b)
-        if a == b:
-            raise ValidationError(_("A compound has no distance to itself."))
-        with transaction.atomic():
-            existing = cls.objects.filter(
-                Q(from_compound_id=a, to_compound_id=b)
-                | Q(from_compound_id=b, to_compound_id=a)
-            ).first()
-            if existing:
-                existing.walk_minutes = minutes
-                existing.save()
-                return existing
-            return cls.objects.create(
-                from_compound_id=a, to_compound_id=b, walk_minutes=minutes
-            )
-
-    @classmethod
-    def missing_pairs(cls):
-        """Compound pairs with no time entered yet, to help you finish mapping."""
-        ids = list(Compound.objects.active().values_list("pk", flat=True))
-        known = cls.distance_map()
-        names = dict(Compound.objects.values_list("pk", "name"))
-        return [
-            (names[a], names[b])
-            for i, a in enumerate(ids)
-            for b in ids[i + 1:]
-            if (a, b) not in known
-        ]
-
-    # ---- validation and cache invalidation --------------------------------
-
-    def clean(self):
-        super().clean()
-        if self.from_compound_id and self.from_compound_id == self.to_compound_id:
-            raise ValidationError(_("Pick two different compounds."))
-        reverse = type(self).objects.filter(
-            from_compound_id=self.to_compound_id, to_compound_id=self.from_compound_id
-        ).exclude(pk=self.pk)
-        if reverse.exists():
-            raise ValidationError(_("This pair is already entered the other way round."))
-
-    def save(self, *args, **kwargs):
-        super().save(*args, **kwargs)
-        self.clear_cache()
-
-    def delete(self, *args, **kwargs):
-        result = super().delete(*args, **kwargs)
-        self.clear_cache()
-        return result
-
 
 # --------------------------------------------------------------------------
 # Vendor
@@ -535,6 +386,9 @@ class VendorQuerySet(models.QuerySet):
     def active(self):
         """Approved by you and not suspended."""
         return self.filter(is_active=True)
+
+    def missing_gps(self):
+        return self.exclude(GPS_PIN | BLOCK_GPS_PIN)
 
     def open_now(self):
         """
@@ -567,20 +421,11 @@ class VendorQuerySet(models.QuerySet):
             return self.all()
         return self.filter(owner=user)
 
-    def for_user(self, user, only_open=True, max_minutes=None):
-        """
-        Vendors for a signed-in customer, nearest first, from their default
-        address. Returns [] if they haven't saved an address yet.
-        """
+    def for_user(self, user, only_open=True, max_km=None):
         address = user.default_address if _is_logged_in(user) else None
-        if address is None:
-            return []
-        return self.nearest_to(
-            address.block.compound,
-            only_open=only_open,
-            block=address.block,
-            max_minutes=max_minutes,
-        )
+        if address is None or not address.block.is_active:
+            return self.none()
+        return self.nearest_to(address.block.compound, only_open=only_open, max_km=max_km)
 
     def of_category(self, category):
         return self.filter(category=category)
@@ -608,51 +453,42 @@ class VendorQuerySet(models.QuerySet):
     def top_rated(self):
         return self.filter(rating_count__gt=0).order_by("-rating_total", "-rating_count")
 
-    def nearest_to(self, compound, only_open=True, block=None, max_minutes=None):
-        """
-        The heart of the marketplace. Returns a LIST of vendors, nearest first.
-        Each vendor gets a .walk_minutes attribute.
+    def deliverable_to(self, compound):
+        """Annotate and filter shops by straight-line distance to the compound pin."""
+        if not compound or not compound.is_active or not compound.has_coordinates:
+            return self.annotate(distance_km=Value(None, output_field=FloatField())).none()
 
-        Order: walking minutes (same compound = 0), then same block first,
-        then better rated, then name. Vendors with no entered walking time are
-        left out, unless they are in the customer's own compound.
-        """
-        qs = self.select_related("block__compound")
-        qs = qs.open_now() if only_open else qs.active()
-
-        distances = CompoundDistance.distance_map()
-        compound_id = _pk(compound)
-        block_id = _pk(block) if block is not None else None
-
-        result = []
-        for vendor in qs:
-            vendor_compound_id = vendor.block.compound_id
-            minutes = (
-                0
-                if vendor_compound_id == compound_id
-                else distances.get((compound_id, vendor_compound_id), UNREACHABLE)
-            )
-            if minutes == UNREACHABLE:
-                continue
-            if max_minutes is not None and minutes > max_minutes:
-                continue
-            if minutes > vendor.max_delivery_minutes:
-                continue
-            vendor.walk_minutes = minutes
-            result.append(vendor)
-
-        result.sort(
-            key=lambda v: (
-                v.walk_minutes,
-                0 if (block_id and v.block_id == block_id) else 1,
-                -(v.average_rating or 0),
-                v.name.lower(),
-            )
+        qs = self.active().filter(
+            GPS_PIN | BLOCK_GPS_PIN, block__is_active=True, block__compound__is_active=True
+        ).alias(
+            shop_lat=Case(When(GPS_PIN, then=F("latitude")), default=F("block__latitude")),
+            shop_lon=Case(When(GPS_PIN, then=F("longitude")), default=F("block__longitude")),
         )
-        return result
+        latitude, longitude = compound.coordinates
+        origin_lat = Radians(Value(float(latitude)))
+        origin_lon = Radians(Value(float(longitude)))
+        shop_lat = Radians(Cast("shop_lat", FloatField()))
+        shop_lon = Radians(Cast("shop_lon", FloatField()))
+        # Clamp the haversine to [0, 1] before taking its inverse sine.
+        h = (
+            Power(Sin((shop_lat - origin_lat) / 2.0), 2)
+            + Cos(origin_lat) * Cos(shop_lat) * Power(Sin((shop_lon - origin_lon) / 2.0), 2)
+        )
+        distance = 2 * EARTH_RADIUS_KM * ASin(Sqrt(Least(Value(1.0), Greatest(Value(0.0), h))))
+        return qs.annotate(distance_km=distance).filter(
+            distance_km__lte=Cast("max_delivery_km", FloatField())
+        )
+
+    def nearest_to(self, compound, only_open=True, max_km=None):
+        qs = self.deliverable_to(compound)
+        if only_open:
+            qs = qs.open_now()
+        if max_km is not None:
+            qs = qs.filter(distance_km__lte=max_km)
+        return qs.order_by("distance_km", Lower("name"), "pk")
 
 
-class Vendor(models.Model):
+class Vendor(GPSLocation):
     class Category(models.TextChoices):
         GROCERY = "grocery", _("Groceries")
         FOOD = "food", _("Cooked food")
@@ -679,6 +515,7 @@ class Vendor(models.Model):
         max_length=12, choices=Category.choices, default=Category.GROCERY, db_index=True
     )
     block = models.ForeignKey(Block, on_delete=models.PROTECT, related_name="vendors")
+    address = models.CharField(max_length=200, blank=True, help_text=_("Shop address or landmark."))
     phone = models.CharField(max_length=13, blank=True, help_text=_("Defaults to the owner's phone."))
 
     # Storefront media (optional for existing shops)
@@ -704,14 +541,15 @@ class Vendor(models.Model):
         help_text=_("Percent taken from each order."),
     )
     min_order_amount = models.DecimalField(max_digits=8, decimal_places=2, default=0)
-    prep_time_minutes = models.PositiveSmallIntegerField(default=10)
-    max_delivery_minutes = models.PositiveSmallIntegerField(
-        default=15, help_text=_("Won't deliver to compounds farther than this walk.")
+    max_delivery_km = models.DecimalField(
+        max_digits=6, decimal_places=2, default=Decimal("5.00"),
+        validators=[MinValueValidator(Decimal("0.01"))],
+        help_text=_("Maximum straight-line GPS distance from the shop to the compound, in km."),
     )
     delivery_mode = models.CharField(
         max_length=10,
         choices=DeliveryMode.choices,
-        default=DeliveryMode.PLATFORM,
+        default=DeliveryMode.SELF,
         help_text=_(
             "Who brings the order to the customer. If the shop delivers itself, "
             "it keeps the delivery fee and you only earn the commission."
@@ -785,7 +623,7 @@ class Vendor(models.Model):
 
     @property
     def location_text(self):
-        return f"{self.block.readable}" + (
+        return self.address or self.block.readable + (
             f" ({self.block.landmark})" if self.block.landmark else ""
         )
 
@@ -798,12 +636,18 @@ class Vendor(models.Model):
         return f"https://wa.me/{self.phone.lstrip('+')}"
 
     @property
+    def pickup_coordinates(self):
+        return self.coordinates or self.block.coordinates
+
+    @property
     def map_link(self):
-        return self.block.map_link
+        pin = self.pickup_coordinates
+        return _maps_link(*pin) if pin else None
 
     @property
     def directions_link(self):
-        return self.block.directions_link
+        pin = self.pickup_coordinates
+        return _directions_link(*pin) if pin else None
 
     # ---- owner, permissions and alerts ------------------------------------
 
@@ -850,12 +694,12 @@ class Vendor(models.Model):
     @property
     def status_text(self):
         if not self.is_active:
-            return "Suspended"
+            return _("Suspended")
         if not self.is_open:
-            return "Closed"
+            return _("Closed")
         if not self.in_opening_hours():
-            return f"Opens at {self.opening_time:%H:%M}"
-        return "Open"
+            return _("Opens at %(time)s") % {"time": self.opening_time.strftime("%H:%M")}
+        return _("Open")
 
     @property
     def hours_text(self):
@@ -889,13 +733,8 @@ class Vendor(models.Model):
 
     # ---- who can order ----------------------------------------------------
 
-    def walk_minutes_to(self, compound):
-        return CompoundDistance.minutes_between(self.block.compound_id, compound)
-
     def serves(self, compound):
-        """Does this vendor deliver to a customer in this compound?"""
-        minutes = self.walk_minutes_to(compound)
-        return minutes != UNREACHABLE and minutes <= self.max_delivery_minutes
+        return type(self).objects.deliverable_to(compound).filter(pk=self.pk).exists()
 
     # ---- who delivers -----------------------------------------------------
 

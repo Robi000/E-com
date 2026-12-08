@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Reset password" %} · deliverTULU{% endblock %}
+{% block content %}
+<section class="narrow">
+  {% if user.is_authenticated %}
+    <a href="{% url 'accounts:account' %}" data-drawer>{% translate "Account" %}</a>
+  {% else %}
+    <a href="{% url 'accounts:auth' %}{% if next %}?next={{ next|urlencode }}{% endif %}" data-drawer>{% translate "Back to sign in" %}</a>
+  {% endif %}
+  <h1>{% translate "Reset password" %}</h1>
+  <form class="panel stacked" method="post" data-drawer-form>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {{ form.as_div }}
+    <button type="submit">{% translate "Request verification code" %}</button>
+  </form>
+</section>
+{% endblock %}

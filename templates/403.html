@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block content %}
+<h1>{% translate "Access denied" %}</h1>
+{% if form_expired %}<p>{% translate "This form expired. Reload the page and try again." %}</p>
+{% else %}<p>{% translate "You do not have access to this page." %}</p>{% endif %}
+<a href="{% url 'home' %}">{% translate "Return to the home page" %}</a>
+{% endblock %}

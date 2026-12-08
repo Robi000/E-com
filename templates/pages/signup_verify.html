@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Verify phone" %} · deliverTULU{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>{% translate "Verify your phone" %}</h1>
+  <p class="muted">{% blocktranslate %}Enter the code sent to {{ phone }} and choose a password for future sign-ins.{% endblocktranslate %}</p>
+  <form class="panel stacked" method="post" data-drawer-form>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {{ form.as_div }}
+    <button type="submit">{% if next %}{% translate "Verify and continue" %}{% else %}{% translate "Verify and find nearby shops" %}{% endif %}</button>
+  </form>
+  <div class="actions">
+    <form method="post" action="{% url 'accounts:signup_resend' %}" data-drawer-form>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="link-button" type="submit">{% translate "Request another code" %}</button>
+    </form>
+    <a href="{% url 'accounts:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}" data-drawer>{% translate "Change phone or address" %}</a>
+  </div>
+</section>
+{% endblock %}

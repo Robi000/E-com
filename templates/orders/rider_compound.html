@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Current compound" %} · deliverTULU{% endblock %}
+{% block content %}
+<section class="narrow">
+  <a href="{% url 'orders:rider' %}">{% translate "Active deliveries" %}</a>
+  <h1>{% translate "Current compound" %}</h1>
+  <form class="panel stacked" method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button type="submit">{% translate "Save compound" %}</button>
+  </form>
+</section>
+{% endblock %}

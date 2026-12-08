@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Review cart draft" %} · deliverTULU{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>{% translate "Review cart draft" %}</h1>
+  <p data-draft-empty>{% translate "There is no offline draft on this device." %}</p>
+  <form class="panel stacked" data-draft-import method="post" hidden>
+    {% csrf_token %}
+    {{ form.draft }}{{ form.cart_key }}
+    {{ form.draft.errors }}{{ form.cart_key.errors }}{{ form.non_field_errors }}
+    <h2 data-draft-shop></h2>
+    <ul class="line-items" data-draft-items></ul>
+    <p>{% translate "The shop will confirm availability and current prices when you restore this draft." %}</p>
+    {% if cart.items %}
+      <label class="check-control">{{ form.replace }} {% translate "Replace the items in my current cart" %}</label>
+    {% endif %}
+    <button type="submit">{% translate "Restore and review cart" %}</button>
+  </form>
+</section>
+{% endblock %}

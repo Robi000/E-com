@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load i18n catalog l10n %}
+{% block title %}{{ vendor|catalog_name }} · deliverTULU{% endblock %}
+{% block content %}
+<a href="{% url 'marketplace:shops' %}">{% translate "Nearby shops" %}</a>
+<div class="section-heading">
+  <div>
+    <h1>{{ vendor|catalog_name }}</h1>
+    {% include "marketplace/menu_updated.html" %}
+    {% if not form %}<span data-public-menu="{{ public_menu_url }}" data-shop-id="{{ vendor.pk }}" data-shop-name="{{ vendor|catalog_name }}" hidden></span>{% endif %}
+    <p class="muted">{{ vendor.get_category_display }} · {{ vendor.location_text }}</p>
+    {% if vendor.description %}<p>{{ vendor.description }}</p>{% endif %}
+  </div>
+  <div class="actions">
+    {% if vendor.map_link %}<a href="{{ vendor.map_link }}">{% translate "Shop map" %}</a>{% endif %}
+    {% if form and products %}<a class="button secondary" href="#checkout-summary">{% translate "Checkout" %}</a>{% endif %}
+    {% if not form and show_cart %}
+      <a class="button secondary cart-link" href="{% url 'marketplace:cart' %}" data-drawer>
+        {% translate "View cart" %} <span class="cart-count" data-cart-count>{{ storefront.cart_count }}</span>
+      </a>
+    {% endif %}
+  </div>
+</div>
+{% if previous %}
+  <div class="notice">
+    <strong>{% blocktranslate with code=previous.code %}Review reorder {{ code }}{% endblocktranslate %}</strong>
+    <p>{% translate "Check the available items, quantities, and current prices before placing the order." %}</p>
+    {% if skipped %}<p>{% translate "Unavailable items left out" %}{% for name in skipped %}{% if forloop.first %} · {% else %}, {% endif %}{{ name }}{% endfor %}</p>{% endif %}
+  </div>
+{% endif %}
+{% if form %}
+<form class="checkout" method="post" data-checkout>
+  {% csrf_token %}
+  {{ form.checkout_key }}
+  {{ form.menu_version }}
+  {{ form.checkout_key.errors }}
+  {{ form.menu_version.errors }}
+  {% if form.non_field_errors %}<div class="notice error">{{ form.non_field_errors }}</div>{% endif %}
+{% endif %}
+<section>
+  <h2>{% translate "Menu" %}</h2>
+  <div class="panel divided">
+    {% if form %}
+      {% for product, quantity in form.lines %}
+        <div class="product">
+          {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.image_alt }}" loading="lazy">{% endif %}
+          <div class="product-details"><strong>{{ product|catalog_name }}</strong><span>{{ product.price|floatformat:2 }} {% translate "ETB" %}{% if product.unit %} / {{ product.unit }}{% endif %}</span></div>
+          <div class="product-actions">
+            <div class="quantity"><label for="{{ quantity.id_for_label }}">{% translate "Quantity" %}</label>{{ quantity }}{{ quantity.errors }}</div>
+            <button class="secondary add-quantity" type="button" data-add-quantity aria-label="{% blocktranslate with name=product|catalog_name %}Add {{ name }} to cart{% endblocktranslate %}" hidden>{% translate "Add" %}</button>
+          </div>
+        </div>
+      {% empty %}
+        <p class="empty">{% translate "This shop has no available items." %}</p>
+      {% endfor %}
+    {% else %}
+      {% for product in products %}
+        <div class="product">
+          {% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.image_alt }}" loading="lazy">{% endif %}
+          <div class="product-details"><strong>{{ product|catalog_name }}</strong><span>{{ product.price|floatformat:2 }} {% translate "ETB" %}{% if product.unit %} / {{ product.unit }}{% endif %}</span></div>
+          {% if show_cart and vendor.is_open_now %}
+            <form method="post" action="{% url 'marketplace:add_to_cart' vendor.pk product.pk %}" data-cart-add
+                  data-product-id="{{ product.pk }}" data-product-name="{{ product|catalog_name }}"
+                  data-product-price="{{ product.price|unlocalize }}" data-product-max="{{ product.max_per_order }}">
+              {% csrf_token %}
+              <button type="submit" class="primary-action" aria-label="{% blocktranslate with name=product|catalog_name %}Add {{ name }} to cart{% endblocktranslate %}">{% translate "Add to cart" %}</button>
+            </form>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="empty">{% translate "This shop has no available items." %}</p>
+      {% endfor %}
+    {% endif %}
+  </div>
+</section>
+{% if form %}
+  <section id="checkout-summary" class="checkout-summary">
+    <h2>{% translate "Checkout" %}</h2>
+    <div class="panel stacked">
+      {% if default_address %}
+        {{ form.address.as_field_group }}
+        {{ form.note.as_field_group }}
+        {% if vendor.min_order_amount %}<p class="muted">{% translate "Minimum order" %} {{ vendor.min_order_amount|floatformat:2 }} {% translate "ETB" %}</p>{% endif %}
+        <div class="notice">
+          <strong>{% translate "Cash on delivery" %}</strong>
+          <p>{% translate "Pay the shop when your order arrives." %}</p>
+        </div>
+        <dl class="breakdown">
+          <div><dt>{% translate "Delivery fee" %}</dt><dd><span data-delivery-fee>{{ default_address.block.compound.delivery_fee|floatformat:2 }}</span> {% translate "ETB" %}</dd></div>
+          <div class="total" data-total-row hidden><dt>{% translate "Total" %}</dt><dd><span data-checkout-total></span> {% translate "ETB" %}</dd></div>
+        </dl>
+        {% if vendor.is_open_now and products %}
+          <button type="submit">{% translate "Place order" %}</button>
+        {% elif not vendor.is_open_now %}
+          <p class="muted">{% translate "This shop is closed." %}</p>
+        {% endif %}
+      {% else %}
+        <p>{% translate "Add a delivery address to place an order." %}</p>
+        <a class="button secondary" href="{% url 'marketplace:address' %}?next={{ request.get_full_path|urlencode }}" data-drawer>{% translate "Save an address" %}</a>
+      {% endif %}
+    </div>
+  </section>
+</form>
+{{ fees|json_script:"checkout-delivery-fees" }}
+{% elif show_cart %}
+  <div class="notice" data-cart-feedback role="status" hidden></div>
+  {% if not vendor.is_open_now %}<p class="notice">{% translate "This shop is closed to new orders." %}</p>{% endif %}
+{% endif %}
+{% endblock %}

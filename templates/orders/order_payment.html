@@ -1,0 +1,13 @@
+{% load i18n %}
+<div class="order-payment">
+  {% if order.cash_to_collect %}
+    <div>
+      {% if collecting_rider or order.delivered_by_shop %}{% translate "Cash to collect" %}{% else %}{% translate "Cash the rider collects" %}{% endif %}
+      {% if collecting_rider %}<small>{% if order.vendor_collects_payment %}{% translate "For the shop" %}{% else %}{% translate "For the platform" %}{% endif %}</small>{% endif %}
+    </div>
+    <strong>{{ order.cash_to_collect|floatformat:2 }} {% translate "ETB" %}</strong>
+  {% else %}
+    <div>{% translate "Order total" %} <small>{{ order.get_payment_status_display }}</small></div>
+    <strong>{{ order.total|floatformat:2 }} {% translate "ETB" %}</strong>
+  {% endif %}
+</div>

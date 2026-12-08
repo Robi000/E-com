@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load i18n catalog %}
+{% block title %}{% translate "Checkout" %} · deliverTULU{% endblock %}
+{% block content %}
+<a href="{% url 'marketplace:cart' %}" data-drawer>{% translate "Back to cart" %}</a>
+<h1>{% translate "Checkout" %}</h1>
+{% url 'marketplace:cart_checkout' as checkout %}
+<form class="checkout" method="post" data-drawer-form>
+  {% csrf_token %}
+  {{ form.checkout_key }}
+  {{ form.menu_version }}
+  {{ form.checkout_key.errors }}
+  {{ form.menu_version.errors }}
+  {{ form.address.as_hidden }}
+  {{ form.address.errors }}
+  {{ form.delivery_fee }}
+  {{ form.delivery_fee.errors }}
+  {% if form.non_field_errors %}<div class="notice error">{{ form.non_field_errors }}</div>{% endif %}
+  <section class="panel padded mt-0">
+    <h2>{{ vendor|catalog_name }}</h2>
+    <ul class="m-0 list-none divide-y divide-line p-0">
+      {% for line in lines %}
+        <li class="flex flex-wrap justify-between gap-x-3 gap-y-1 py-3">
+          <div>
+            <strong>{{ line.quantity }} × {{ line.name }}</strong>
+            {% if line.price_changed %}<p class="muted">{% blocktranslate with amount=line.price|floatformat:2 %}Now {{ amount }} ETB each{% endblocktranslate %}</p>{% endif %}
+          </div>
+          <span class="tabular-nums">{{ line.total|floatformat:2 }} {% translate "ETB" %}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="panel stacked">
+    <h2>{% translate "Delivery and payment" %}</h2>
+    {% if selected_address %}
+      <div>
+        <h3>{{ selected_address.get_label_display }}</h3>
+        <p>{{ selected_address.readable }}</p>
+        {% if selected_address.note %}<p class="muted">{{ selected_address.note }}</p>{% endif %}
+        <a href="{% url 'marketplace:addresses' %}?next={{ checkout|urlencode }}" data-drawer>{% translate "Change or edit address" %}</a>
+      </div>
+      {% if fee == None %}<p class="notice error">{% translate "This shop doesn't deliver to this address. Choose another address to continue." %}</p>{% endif %}
+    {% else %}
+      <p>{% translate "Save a delivery address to place this order." %}</p>
+      <a class="button secondary" href="{% url 'marketplace:address' %}?next={{ checkout|urlencode }}" data-drawer>{% translate "Save an address" %}</a>
+    {% endif %}
+    {% if vendor.min_order_amount %}<p class="muted">{% translate "Minimum order" %} {{ vendor.min_order_amount|floatformat:2 }} {% translate "ETB" %}</p>{% endif %}
+    <p><strong>{% translate "Cash on delivery" %}</strong></p>
+    <dl class="breakdown m-0 tabular-nums">
+      <div><dt>{% translate "Subtotal" %}</dt><dd>{{ subtotal|floatformat:2 }} {% translate "ETB" %}</dd></div>
+      {% if fee != None %}
+        <div><dt>{% translate "Delivery" %}</dt><dd>{{ fee|floatformat:2 }} {% translate "ETB" %}</dd></div>
+        <div class="total"><dt>{% translate "Total" %}</dt><dd>{{ total|floatformat:2 }} {% translate "ETB" %}</dd></div>
+      {% endif %}
+    </dl>
+    {% if selected_address %}
+      <details class="mt-0" {% if form.note.value or form.note.errors %}open{% endif %}>
+        <summary>{% translate "Add delivery instructions" %}</summary>
+        {{ form.note.as_field_group }}
+      </details>
+    {% endif %}
+    {% if fee != None %}<button type="submit">{% translate "Place order" %}</button>{% endif %}
+  </section>
+</form>
+{% endblock %}

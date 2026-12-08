@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Sign in" %} · deliverTULU{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>{% translate "Sign in" %}</h1>
+  <form class="panel stacked" method="post" data-drawer-form>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {{ form.as_div }}
+    <button type="submit">{% translate "Sign in" %}</button>
+  </form>
+  <p><a href="{% url 'accounts:recovery' %}{% if next %}?next={{ next|urlencode }}{% endif %}" data-drawer>{% translate "Forgot your password?" %}</a></p>
+  <p class="muted">{% translate "New to deliverTULU?" %} <a href="{% url 'accounts:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}" data-drawer>{% translate "Create a customer account" %}</a></p>
+</section>
+{% endblock %}

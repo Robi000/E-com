@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Verify password reset" %} · deliverTULU{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>{% translate "Choose a new password" %}</h1>
+  <p class="muted">{% blocktranslate %}A verification code was requested for {{ phone }}. Enter it when the SMS arrives.{% endblocktranslate %}</p>
+  <form class="panel stacked" method="post" data-drawer-form>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {{ form.as_div }}
+    <button type="submit">{% translate "Save new password" %}</button>
+  </form>
+  <div class="actions">
+    <form method="post" action="{% url 'accounts:recovery_resend' %}" data-drawer-form>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="link-button" type="submit">{% translate "Request another code" %}</button>
+    </form>
+    {% if not user.is_authenticated %}
+      <a href="{% url 'accounts:recovery' %}{% if next %}?next={{ next|urlencode }}{% endif %}" data-drawer>{% translate "Change phone number" %}</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

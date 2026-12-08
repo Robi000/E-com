@@ -1,0 +1,22 @@
+{% load i18n catalog %}
+<div data-inbox-snapshot data-latest="{{ newest_pending }}" data-pending="{{ pending_count }}">
+  <h2>{% translate "Order inbox" %} <span class="pill">{{ pending_count }} {% translate "waiting" %}</span></h2>
+<div class="shop-grid">
+  {% for order in page %}
+    <article class="panel padded delivery-card" data-order-revision="{{ order.pk }}-{{ order.status }}-{{ order.updated_at|date:'c' }}">
+      <div class="section-heading">
+        <div><h3><a href="{% url 'orders:vendor_order' order.code %}" data-drawer>{{ order.code }}</a></h3><p class="muted">{{ order.vendor|catalog_name }} · {{ order.created_at|date:"M j, H:i" }}</p></div>
+        <span class="pill" data-state="{{ order.status }}">{{ order.get_status_display }}</span>
+      </div>
+      <ul class="line-items">{% for item in order.items.all %}<li>{{ item.short_text }}</li>{% endfor %}</ul>
+      {% if order.customer_note %}<p>{{ order.customer_note }}</p>{% endif %}
+      {% include "orders/order_payment.html" %}
+      {% include "orders/vendor_order_actions.html" %}
+      {% if order.delivered_by_shop %}{% include "orders/delivery_dropoff.html" %}{% endif %}
+    </article>
+  {% empty %}
+    <p class="empty">{% if has_shops %}{% translate "There are no open orders." %}{% else %}{% translate "This account has no shops yet." %}{% endif %}</p>
+  {% endfor %}
+</div>
+{% include "pagination.html" %}
+</div>

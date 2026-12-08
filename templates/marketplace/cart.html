@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load i18n catalog %}
+{% block title %}{% translate "Your cart" %} · deliverTULU{% endblock %}
+{% block content %}
+<h1>{% translate "Your cart" %}</h1>
+{% if imported_draft %}<span data-imported-draft="{{ imported_draft }}" hidden></span>{% endif %}
+{% include "marketplace/reorder_skipped.html" with skipped=reorder_skipped only %}
+{% if lines %}
+  {% if vendor %}
+    <div class="section-heading">
+      <h2>{{ vendor|catalog_name }}</h2>
+      <a href="{% url 'marketplace:menu' vendor.pk %}" data-drawer>{% translate "Keep shopping" %}</a>
+    </div>
+    {% if not vendor.is_open_now %}<p class="notice">{% translate "This shop is closed to new orders." %}</p>{% endif %}
+  {% else %}
+    <p class="notice">{% translate "This shop is no longer available." %}</p>
+  {% endif %}
+  <form method="post" class="grid gap-4" data-drawer-form>
+    {% csrf_token %}
+    <ul class="panel m-0 list-none divide-y divide-line p-0">
+      {% for line in lines %}
+        <li class="cart-line grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <div class="min-w-0">
+            <h3>{{ line.name }}</h3>
+            <p class="muted">{{ line.quantity }} × {{ line.price|floatformat:2 }} {% translate "ETB" %}</p>
+            {% if line.issue %}<p class="text-brand">{{ line.issue }}</p>{% endif %}
+            {% if line.price_changed %}<p class="muted">{% blocktranslate with amount=line.saved_price|floatformat:2 %}Price updated from {{ amount }} ETB.{% endblocktranslate %}</p>{% endif %}
+          </div>
+          <div class="flex flex-wrap items-end gap-x-3 gap-y-1">
+            <label class="quantity-input text-sm" for="quantity-{{ line.pk }}">
+              {% translate "Quantity" %}
+              <input id="quantity-{{ line.pk }}" name="quantity_{{ line.pk }}" type="number" min="0"
+                     aria-label="{% blocktranslate with name=line.name %}Quantity for {{ name }}{% endblocktranslate %}"
+                     {% if line.product %}max="{{ line.product.max_per_order }}"{% endif %} value="{{ line.quantity }}">
+            </label>
+            <button class="quiet-control" type="submit" name="remove" value="{{ line.pk }}" formnovalidate
+                    aria-label="{% blocktranslate with name=line.name %}Remove {{ name }}{% endblocktranslate %}">{% translate "Remove" %}</button>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+    <div class="panel padded">
+      <dl class="breakdown tabular-nums">
+        <div><dt>{% translate "Subtotal" %}</dt><dd>{{ subtotal|floatformat:2 }} {% translate "ETB" %}</dd></div>
+        {% if fee != None %}
+          <div><dt>{% translate "Delivery to" %} {{ compound.display_name }}</dt><dd>{{ fee|floatformat:2 }} {% translate "ETB" %}</dd></div>
+          <div class="total"><dt>{% translate "Estimated total" %}</dt><dd>{{ total|floatformat:2 }} {% translate "ETB" %}</dd></div>
+        {% endif %}
+      </dl>
+      {% if fee == None %}
+        <p class="muted">{% if compound %}{% translate "Check delivery to your saved address at checkout." %}{% else %}{% translate "Delivery fee is added after you choose an address." %}{% endif %}</p>
+      {% endif %}
+      <div class="actions">
+        <button class="secondary" name="action" value="update">{% translate "Update cart" %}</button>
+        {% if vendor.is_open_now %}<button name="action" value="checkout">{% translate "Continue to checkout" %}</button>{% endif %}
+      </div>
+    </div>
+  </form>
+{% else %}
+  <p class="empty-panel">{% translate "Your cart is empty." %} <a href="{% url 'marketplace:shops' %}">{% translate "Browse shops" %}</a></p>
+{% endif %}
+{% endblock %}

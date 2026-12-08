@@ -1,44 +1,4 @@
-"""
-orders/models.py
-
-The order flow that ties accounts and marketplace together. Three models:
-
-    Order       one order: who, from which shop, to which block/door, money, status
-    OrderItem   a line on the order, with the name and price frozen at order time
-    OrderEvent  the history of the order (who did what, and when)
-
-How it connects
----------------
-accounts.User            Order.customer   (related_name="orders")
-                         Order.rider      (related_name="deliveries")
-                         Order.placed_by  (staff who typed in a phone order)
-accounts.SavedAddress    Order.address    (the address used; also frozen as text)
-accounts.RiderProfile    rider pay, availability, delivery counters and ratings
-marketplace.Vendor       Order.vendor     (open check, serves(), minimum order,
-                         commission, owner permissions, alerts, ratings)
-marketplace.Block        Order.block      (hand-over notes, map links)
-marketplace.Compound     delivery fee and "is this compound paused?"
-marketplace.Product      OrderItem.product (price, name and unit are copied)
-
-Money rule: everything is copied onto the order when it is placed, so later
-price, fee or commission changes never change an old order.
-
-    total          = subtotal + delivery_fee + tip
-    commission     = subtotal x vendor commission rate
-    vendor_payout  = subtotal - commission
-    platform gets  = delivery_fee + commission - rider_pay
-
-Shops that deliver themselves (Vendor.delivery_mode = "self" or "either"):
-    the order has delivery_by="vendor" and no rider is involved. The shop
-    keeps the delivery fee and any tip, and the platform only earns the
-    commission. On cash orders the SHOP holds the cash and owes you the
-    commission (see Order.vendor_balance).
-
-Optional settings (all have defaults):
-    ORDER_ACCEPT_TIMEOUT_MINUTES = 10    # shop must answer within this time
-    ORDER_AUTO_ASSIGN_RIDERS     = True  # pick a rider when an order is ready
-    RIDER_PAY_PER_ORDER          = 20    # used until a rider is assigned
-"""
+"""Cash orders, delivery status, and vendor commission records."""
 
 import secrets
 from datetime import timedelta
@@ -49,17 +9,19 @@ from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
-from django.db.models import Count, DecimalField, F, Q, Sum, Value
+from django.db.models import Count, DecimalField, F, Prefetch, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import get_language, gettext, gettext_lazy as _
 
 from accounts.models import ACTIVE_ORDER_STATUSES
 
 MONEY = Decimal("0.01")
 ZERO = Decimal("0.00")
+MISSED_ORDER_REASON = "The shop did not answer in time."
+SHOP_ACCEPTED_NOTE = "Accepted by the shop. Your order is on the way."
+ORDER_PLACED_NOTE = "Order placed"
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I to avoid mix-ups
-HANDOVER_BUFFER_MINUTES = 5
 
 
 def _setting(name, default):
@@ -93,9 +55,6 @@ def _is_admin(user):
 
 class Status(models.TextChoices):
     PENDING = "pending", _("Waiting for the shop")
-    ACCEPTED = "accepted", _("Accepted")
-    PREPARING = "preparing", _("Being prepared")
-    READY = "ready", _("Ready for pickup")
     ON_THE_WAY = "on_the_way", _("On the way")
     DELIVERED = "delivered", _("Delivered")
     REJECTED = "rejected", _("Rejected by the shop")
@@ -103,7 +62,6 @@ class Status(models.TextChoices):
     FAILED = "failed", _("Delivery failed")
 
 
-# Same four values accounts.RiderProfile counts as "rider is busy".
 ACTIVE_STATUSES = tuple(ACTIVE_ORDER_STATUSES)
 OPEN_STATUSES = (Status.PENDING, *ACTIVE_STATUSES)
 FINAL_STATUSES = (Status.DELIVERED, Status.REJECTED, Status.CANCELLED, Status.FAILED)
@@ -111,9 +69,6 @@ NOT_COMPLETED_STATUSES = (Status.REJECTED, Status.CANCELLED, Status.FAILED)
 
 PROGRESS = {
     Status.PENDING: 10,
-    Status.ACCEPTED: 25,
-    Status.PREPARING: 45,
-    Status.READY: 65,
     Status.ON_THE_WAY: 85,
     Status.DELIVERED: 100,
 }
@@ -121,10 +76,7 @@ PROGRESS = {
 # Who should be told when an order reaches a status (for the notifications app).
 STATUS_AUDIENCE = {
     Status.PENDING: ("vendor",),
-    Status.ACCEPTED: ("customer",),
-    Status.PREPARING: ("customer",),
-    Status.READY: ("customer", "rider"),
-    Status.ON_THE_WAY: ("customer",),
+    Status.ON_THE_WAY: ("customer", "rider"),
     Status.DELIVERED: ("customer", "vendor"),
     Status.REJECTED: ("customer",),
     Status.CANCELLED: ("customer", "vendor", "rider"),
@@ -134,8 +86,6 @@ STATUS_AUDIENCE = {
 
 class PaymentMethod(models.TextChoices):
     CASH = "cash", _("Cash on delivery")
-    TELEBIRR = "telebirr", "Telebirr"
-    CBE_BIRR = "cbe_birr", "CBE Birr"
 
 
 class PaymentStatus(models.TextChoices):
@@ -213,10 +163,10 @@ class OrderQuerySet(models.QuerySet):
         return self.filter(delivery_by=DeliveredBy.RIDER)
 
     def shop_to_deliver(self, vendor=None):
-        """The shop's own delivery list: ready or on the way, shop delivering."""
+        """The shop's deliveries in progress."""
         qs = self.filter(
-            delivery_by=DeliveredBy.VENDOR, status__in=(Status.READY, Status.ON_THE_WAY)
-        ).order_by("ready_at", "created_at")
+            delivery_by=DeliveredBy.VENDOR, status=Status.ON_THE_WAY
+        ).order_by("accepted_at", "created_at")
         return qs.filter(vendor=vendor) if vendor is not None else qs
 
     def delivering_to(self, compound):
@@ -229,7 +179,7 @@ class OrderQuerySet(models.QuerySet):
         """Everything a screen needs in few queries (no N+1)."""
         return self.select_related(
             "customer", "rider", "vendor__block__compound", "block__compound"
-        ).prefetch_related("items")
+        ).prefetch_related(Prefetch("items", queryset=OrderItem.objects.select_related("product")))
 
     # ---- rider screen -----------------------------------------------------
 
@@ -237,14 +187,11 @@ class OrderQuerySet(models.QuerySet):
         return self.filter(
             rider__isnull=True,
             delivery_by=DeliveredBy.RIDER,
-            status__in=(Status.ACCEPTED, Status.PREPARING, Status.READY),
+            status=Status.ON_THE_WAY,
         )
 
     def ready_for_riders(self, compound=None):
-        """What the rider screen lists: ready, nobody assigned, oldest first."""
-        qs = self.filter(
-            status=Status.READY, rider__isnull=True, delivery_by=DeliveredBy.RIDER
-        ).order_by("ready_at", "created_at")
+        qs = self.needing_rider().order_by("accepted_at", "created_at")
         return qs.picking_up_in(compound) if compound is not None else qs
 
     # ---- time -------------------------------------------------------------
@@ -267,6 +214,16 @@ class OrderQuerySet(models.QuerySet):
             status=Status.PENDING, created_at__lte=timezone.now() - timedelta(minutes=minutes)
         )
 
+    def unanswered(self):
+        """Overdue pending orders and orders missed in the last seven days."""
+        now = timezone.now()
+        cutoff = now - timedelta(minutes=_setting("ORDER_ACCEPT_TIMEOUT_MINUTES", 10))
+        return self.filter(
+            Q(status=Status.PENDING, created_at__lte=cutoff)
+            | Q(status=Status.CANCELLED, cancel_reason=MISSED_ORDER_REASON,
+                cancelled_at__gte=now - timedelta(days=7))
+        )
+
     def late(self):
         """Still active after the promised delivery time."""
         return self.active().filter(estimated_delivery_at__lt=timezone.now())
@@ -283,8 +240,8 @@ class OrderQuerySet(models.QuerySet):
                     Status.CANCELLED,
                     (Status.PENDING,),
                     None,
-                    note="The shop did not answer in time.",
-                    cancel_reason="The shop did not answer in time.",
+                    note=MISSED_ORDER_REASON,
+                    cancel_reason=MISSED_ORDER_REASON,
                     cancelled_at=timezone.now(),
                 )
                 count += 1
@@ -295,7 +252,7 @@ class OrderQuerySet(models.QuerySet):
     # ---- money ------------------------------------------------------------
 
     def unsettled_vendor(self):
-        """Delivered orders you still owe the shop for."""
+        """Delivered orders with an outstanding vendor settlement."""
         return self.delivered().filter(vendor_settled_at__isnull=True)
 
     def cash_outstanding(self):
@@ -304,12 +261,22 @@ class OrderQuerySet(models.QuerySet):
             delivery_by=DeliveredBy.RIDER,
             payment_method=PaymentMethod.CASH,
             rider_cash_returned_at__isnull=True,
+            vendor_collects_payment=False,
         )
 
     def shops_owing(self):
-        """Cash orders a shop delivered itself: it holds the cash and owes the commission."""
-        return self.unsettled_vendor().filter(
-            delivery_by=DeliveredBy.VENDOR, payment_method=PaymentMethod.CASH
+        return self.unsettled_vendor().filter(vendor_collects_payment=True)
+
+    def overdue_commissions(self):
+        return self.shops_owing().filter(
+            payment_status=PaymentStatus.PAID,
+            delivered_at__date__lt=timezone.localdate().replace(day=1),
+        )
+
+    def vendor_commissions(self, vendor, start, end):
+        """Completed vendor-collected orders in the given local date range."""
+        return self.delivered().for_vendor(vendor).filter(
+            vendor_collects_payment=True, delivered_at__date__range=(start, end),
         )
 
     def needing_refund(self):
@@ -325,7 +292,9 @@ class OrderQuerySet(models.QuerySet):
             customers=Count("customer", distinct=True),
             subtotal=_sum("subtotal"),
             delivery_fees=_sum("delivery_fee"),
-            delivery_fees_kept=_sum("delivery_fee", delivery_by=DeliveredBy.RIDER),
+            delivery_fees_kept=_sum(
+                "delivery_fee", delivery_by=DeliveredBy.RIDER, vendor_collects_payment=False,
+            ),
             shop_delivery_fees=_sum("delivery_fee", delivery_by=DeliveredBy.VENDOR),
             shop_delivery_tips=_sum("tip", delivery_by=DeliveredBy.VENDOR),
             shop_delivered_orders=Count("pk", filter=Q(delivery_by=DeliveredBy.VENDOR)),
@@ -335,8 +304,7 @@ class OrderQuerySet(models.QuerySet):
             tips=_sum("tip"),
             total=_sum("total"),
         )
-        # Shops that deliver themselves keep their delivery fee, so only the
-        # fees of rider-delivered orders count as yours.
+        # Only the legacy platform-collection flow retained delivery fees.
         data["platform_revenue"] = (
             data["delivery_fees_kept"] + data["commission"] - data["rider_pay"]
         )
@@ -354,12 +322,10 @@ class OrderQuerySet(models.QuerySet):
         net < 0: the shop owes you (cash it collected itself).
         """
         open_orders = self.unsettled_vendor().for_vendor(vendor)
-        we_owe = open_orders.exclude(
-            delivery_by=DeliveredBy.VENDOR, payment_method=PaymentMethod.CASH
-        ).aggregate(total=_sum("vendor_payout"))["total"]
-        shop_owes = open_orders.filter(
-            delivery_by=DeliveredBy.VENDOR, payment_method=PaymentMethod.CASH
-        ).aggregate(total=_sum("commission_amount"))["total"]
+        we_owe = open_orders.filter(vendor_collects_payment=False).aggregate(
+            total=_sum("vendor_payout")
+        )["total"]
+        shop_owes = open_orders.shops_owing().aggregate(total=_sum("commission_amount"))["total"]
         return {"we_owe_shop": we_owe, "shop_owes_us": shop_owes, "net": we_owe - shop_owes}
 
     def rider_statement(self, user, start=None, end=None):
@@ -380,6 +346,7 @@ class Order(models.Model):
     code = models.CharField(
         max_length=8, unique=True, editable=False, help_text=_("Short code to read out, e.g. K7P3A.")
     )
+    checkout_key = models.UUIDField(null=True, blank=True, unique=True, editable=False)
 
     # who and where
     customer = models.ForeignKey(
@@ -408,7 +375,7 @@ class Order(models.Model):
     delivery_by = models.CharField(
         max_length=6,
         choices=DeliveredBy.choices,
-        default=DeliveredBy.RIDER,
+        default=DeliveredBy.VENDOR,
         db_index=True,
         help_text=_("Our rider, or the shop's own staff. No rider is used for shop deliveries."),
     )
@@ -430,8 +397,9 @@ class Order(models.Model):
     address_note = models.CharField(max_length=200, blank=True)
     customer_name = models.CharField(max_length=120, blank=True)
     customer_phone = models.CharField(max_length=13)
-    walk_minutes = models.PositiveSmallIntegerField(
-        default=0, help_text=_("Walk from the shop's compound to the customer's.")
+    distance_km = models.DecimalField(
+        max_digits=8, decimal_places=3, null=True, blank=True,
+        help_text=_("Straight-line GPS distance from the shop to the compound at order time."),
     )
 
     # status
@@ -458,6 +426,7 @@ class Order(models.Model):
     payment_status = models.CharField(
         max_length=10, choices=PaymentStatus.choices, default=PaymentStatus.UNPAID, db_index=True
     )
+    vendor_collects_payment = models.BooleanField(default=True, editable=False)
     payment_reference = models.CharField(max_length=60, blank=True)
     paid_at = models.DateTimeField(null=True, blank=True)
     vendor_settled_at = models.DateTimeField(null=True, blank=True)
@@ -551,21 +520,15 @@ class Order(models.Model):
         placed_by=None,
         tip=0,
         delivery_by=None,
+        checkout_key=None,
+        expected_menu_version=None,
+        expected_delivery_fee=None,
     ):
-        """
-        Place an order.
-
-        Who delivers: a shop set to "self" always delivers itself, and a
-        "platform" shop always uses riders. A shop set to "either" starts with
-        a rider and can switch in accept() or set_delivery_by(). Checks everything the customer could get wrong and
-        raises ValidationError with a plain message. Prices, fees and
-        commission are copied onto the order.
-
-        items: see _normalize_items. address: one of the customer's SavedAddress.
-        """
+        """Validate the cart and freeze its prices, delivery distance, and commission."""
         Product = apps.get_model("marketplace", "Product")
 
-        # --- who and where ---
+        if payment_method != PaymentMethod.CASH:
+            raise ValidationError(_("Cash on delivery is the only payment option."))
         if not customer.is_active:
             raise ValidationError(_("This account is blocked."))
         if address is None:
@@ -574,19 +537,22 @@ class Order(models.Model):
             raise ValidationError(_("That address belongs to someone else."))
         block = address.block
         compound = block.compound
-        if not compound.is_active:
-            raise ValidationError(_("Deliveries to this compound are paused right now."))
+        if not (block.is_active and compound.is_active):
+            raise ValidationError(_("Deliveries to this address are paused."))
+        if not compound.has_coordinates:
+            raise ValidationError(_("The delivery compound needs a GPS pin."))
 
-        # --- the shop ---
-        if not vendor.is_active:
-            raise ValidationError(_("This shop is not available."))
-        if not vendor.is_open_now:
-            raise ValidationError(_("%(shop)s is closed right now."), params={"shop": vendor.name})
-        if not vendor.serves(compound):
-            raise ValidationError(
-                _("%(shop)s doesn't deliver to compound %(compound)s."),
-                params={"shop": vendor.name, "compound": compound.name},
-            )
+        vendor_id = vendor.pk
+        if not type(vendor).objects.select_for_update().filter(pk=vendor_id).exists():
+            raise ValidationError(_("This shop is no longer available."))
+        vendor = (
+            type(vendor).objects.nearest_to(compound).select_related("block__compound")
+            .filter(pk=vendor_id).first()
+        )
+        if vendor is None:
+            raise ValidationError(_("This shop is closed or outside your compound's delivery area."))
+        if expected_menu_version and vendor.menu_updated_at.isoformat() != expected_menu_version:
+            raise ValidationError(_("The menu changed. Review the current prices and quantities before placing your order."))
 
         # --- the items ---
         wanted = cls._normalize_items(items)
@@ -614,17 +580,20 @@ class Order(models.Model):
                 _("The minimum order from %(shop)s is %(minimum)s ETB."),
                 params={"shop": vendor.name, "minimum": vendor.min_order_amount},
             )
+        delivery_fee = compound.fee_for(subtotal)
+        if expected_delivery_fee is not None and delivery_fee != expected_delivery_fee:
+            raise ValidationError(_("The delivery fee changed. Review the new total before placing your order."))
 
         # --- who delivers ---
-        if vendor.delivers_itself:
-            mode = DeliveredBy.VENDOR
-        elif delivery_by == DeliveredBy.VENDOR and vendor.can_self_deliver:
-            mode = DeliveredBy.VENDOR
-        else:
-            mode = DeliveredBy.RIDER
+        mode = (
+            DeliveredBy.VENDOR
+            if vendor.delivers_itself or (vendor.can_self_deliver and delivery_by != DeliveredBy.RIDER)
+            else DeliveredBy.RIDER
+        )
 
         # --- the order ---
         order = cls(
+            checkout_key=checkout_key,
             delivery_by=mode,
             customer=customer,
             vendor=vendor,
@@ -638,9 +607,9 @@ class Order(models.Model):
             address_note=address.note,
             customer_name=customer.display_name,
             customer_phone=customer.phone,
-            walk_minutes=vendor.walk_minutes_to(compound),
+            distance_km=Decimal(str(vendor.distance_km)).quantize(Decimal("0.001")),
             subtotal=_money(subtotal),
-            delivery_fee=compound.fee_for(subtotal),
+            delivery_fee=delivery_fee,
             tip=_money(tip or 0),
             commission_rate=vendor.commission_rate,
             rider_pay=ZERO if mode == DeliveredBy.VENDOR else _money(_setting("RIDER_PAY_PER_ORDER", 20)),
@@ -664,7 +633,7 @@ class Order(models.Model):
                 for product, data, line_total in lines
             ]
         )
-        order._log("status", placed_by or customer, "Order placed", to_status=Status.PENDING)
+        order._log("status", placed_by or customer, ORDER_PLACED_NOTE, to_status=Status.PENDING)
         address.mark_used()
         return order
 
@@ -699,12 +668,8 @@ class Order(models.Model):
             tip=tip,
         )
 
-    def reorder(self, address=None):
-        """
-        One-tap reorder at today's prices. Items that are finished or gone are
-        skipped. Returns (new_order, [names of skipped items]).
-        """
-        address = address or self.address or self.customer.default_address
+    def reorder_items(self):
+        """Return available items from this order and the names that cannot be reordered."""
         items, skipped = [], []
         for line in self.items.select_related("product"):
             product = line.product
@@ -717,6 +682,12 @@ class Order(models.Model):
                 items.append((product, product.clamp_quantity(line.quantity), line.note))
             else:
                 skipped.append(line.product_name)
+        return items, skipped
+
+    def reorder(self, address=None):
+        """Place a repeat order at today's prices using the supplied or saved address."""
+        address = address or self.address or self.customer.default_address
+        items, skipped = self.reorder_items()
         if not items:
             raise ValidationError(_("None of these items are available right now."))
         order = type(self).create_from_cart(
@@ -724,7 +695,6 @@ class Order(models.Model):
             self.vendor,
             items,
             address,
-            payment_method=self.payment_method,
             customer_note=self.customer_note,
             channel=self.channel,
         )
@@ -745,14 +715,11 @@ class Order(models.Model):
 
     @property
     def platform_revenue(self):
-        """
-        What you keep. Rider orders: delivery fee + commission - rider pay.
-        Shop-delivered orders: the commission only, because the shop keeps
-        the delivery fee and any tip.
-        """
+        """Commission less rider costs, with fees retained only on legacy orders."""
         if self.delivered_by_shop:
             return self.commission_amount
-        return self.delivery_fee + self.commission_amount - self.rider_pay
+        retained_fee = ZERO if self.vendor_collects_payment else self.delivery_fee
+        return retained_fee + self.commission_amount - self.rider_pay
 
     @property
     def rider_total_pay(self):
@@ -767,8 +734,8 @@ class Order(models.Model):
 
     @property
     def cash_to_collect(self):
-        """What the rider must collect at the door."""
-        if self.payment_method == PaymentMethod.CASH and self.payment_status != PaymentStatus.PAID:
+        """Cash due from the customer, collected on behalf of the recorded recipient."""
+        if self.payment_method == PaymentMethod.CASH and self.payment_status == PaymentStatus.UNPAID:
             return self.total
         return ZERO
 
@@ -787,15 +754,15 @@ class Order(models.Model):
             and self.delivery_by == DeliveredBy.RIDER
             and self.payment_method == PaymentMethod.CASH
             and self.rider_cash_returned_at is None
+            and not self.vendor_collects_payment
         )
 
     @property
     def cash_with_shop(self):
-        """Shop delivered a cash order: it holds the money and owes you the commission."""
+        """The vendor collected payment and still owes its commission."""
         return (
             self.status == Status.DELIVERED
-            and self.delivered_by_shop
-            and self.payment_method == PaymentMethod.CASH
+            and self.vendor_collects_payment
             and self.vendor_settled_at is None
         )
 
@@ -811,7 +778,7 @@ class Order(models.Model):
     def set_tip(self, actor, amount):
         """The customer may add or change a tip until the order is on its way."""
         self._authorize(actor, customer=True)
-        if self.status not in (Status.PENDING, Status.ACCEPTED, Status.PREPARING, Status.READY):
+        if self.status != Status.PENDING:
             raise ValidationError(_("It is too late to change the tip."))
         amount = _money(amount)
         if amount < 0:
@@ -820,22 +787,22 @@ class Order(models.Model):
         self._apply_money()
         self.save(update_fields=["tip", "total", "commission_amount", "vendor_payout", "updated_at"])
 
+    @transaction.atomic
     def mark_paid(self, method=None, reference="", actor=None):
-        """For Telebirr/CBE Birr confirmation, or staff recording a payment."""
-        if actor is not None:
-            self._authorize(actor)  # admins only
-        if self.is_paid:
+        """Record money received outside the app."""
+        self._authorize(actor)
+        if method not in (None, PaymentMethod.CASH):
+            raise ValidationError(_("Only cash payments can be recorded for new orders."))
+        locked = type(self).objects.select_for_update().get(pk=self.pk)
+        if locked.payment_status != PaymentStatus.UNPAID:
             return self
-        self.payment_status = PaymentStatus.PAID
-        self.paid_at = timezone.now()
-        if method:
-            self.payment_method = method
+        locked.payment_status = PaymentStatus.PAID
+        locked.paid_at = timezone.now()
         if reference:
-            self.payment_reference = reference[:60]
-        self.save(
-            update_fields=["payment_status", "paid_at", "payment_method", "payment_reference", "updated_at"]
-        )
-        self._log("payment", actor, f"Paid by {self.get_payment_method_display()}")
+            locked.payment_reference = reference[:60]
+        locked.save(update_fields=["payment_status", "paid_at", "payment_reference", "updated_at"])
+        locked._log("payment", actor, "Payment received")
+        self.refresh_from_db()
         return self
 
     def mark_refunded(self, actor, note=""):
@@ -847,29 +814,29 @@ class Order(models.Model):
         self._log("payment", actor, note or "Refunded")
         return self
 
+    @transaction.atomic
     def settle_with_vendor(self, actor):
-        """
-        Close the money between you and the shop for this delivered order.
-        Normal orders: you paid the shop its share. Cash orders the shop
-        delivered itself: the shop handed you its commission.
-        """
+        """Record the commission the vendor paid, or close a legacy payout."""
         self._authorize(actor)
-        if self.status != Status.DELIVERED:
-            raise ValidationError(_("Only delivered orders are settled."))
-        self.vendor_settled_at = timezone.now()
-        self.save(update_fields=["vendor_settled_at", "updated_at"])
-        if self.delivered_by_shop and self.payment_method == PaymentMethod.CASH:
-            self._log("payment", actor, f"Shop paid commission {self.commission_amount} ETB")
-        else:
-            self._log("payment", actor, f"Paid shop {self.vendor_payout} ETB")
+        locked = type(self).objects.select_for_update().get(pk=self.pk)
+        if not (locked.is_delivered and locked.is_paid):
+            raise ValidationError(_("Only paid, delivered orders can be settled."))
+        if locked.vendor_is_settled:
+            return self
+        locked.vendor_settled_at = timezone.now()
+        locked.save(update_fields=["vendor_settled_at", "updated_at"])
+        note = (
+            f"Shop paid commission {locked.commission_amount} ETB"
+            if locked.vendor_collects_payment else f"Paid shop {locked.vendor_payout} ETB"
+        )
+        locked._log("payment", actor, note)
+        self.refresh_from_db()
         return self
 
     def mark_cash_returned(self, actor):
         """The rider handed the cash from this order back to you."""
         self._authorize(actor)
-        if self.delivered_by_shop:
-            raise ValidationError(_("The shop delivered this itself. Use settle_with_vendor()."))
-        if self.payment_method != PaymentMethod.CASH or self.status != Status.DELIVERED:
+        if not self.cash_with_rider or not self.is_paid:
             raise ValidationError(_("No cash to collect for this order."))
         self.rider_cash_returned_at = timezone.now()
         self.save(update_fields=["rider_cash_returned_at", "updated_at"])
@@ -943,42 +910,41 @@ class Order(models.Model):
     # Shop actions
     # ======================================================================
 
-    def accept(self, actor, prep_minutes=None, deliver_myself=None):
-        """
-        The shop accepts. Sets the promised ready and delivery times.
-        deliver_myself=True/False lets a shop set to "either" choose now.
-        """
+    @transaction.atomic
+    def accept(self, actor, deliver_myself=None):
+        """Shop acceptance moves the order directly to On the way."""
         self._authorize(actor, vendor=True)
-        now = timezone.now()
-        ready = now + timedelta(minutes=prep_minutes or self.vendor.prep_time_minutes)
-        delivery = ready + timedelta(minutes=self.walk_minutes + HANDOVER_BUFFER_MINUTES)
+        locked = type(self).objects.select_for_update().get(pk=self.pk)
+        if locked.status == Status.ON_THE_WAY:
+            self.refresh_from_db()
+            return self
+        if locked.status != Status.PENDING:
+            raise ValidationError(_("Only a pending order can be accepted."))
+        if locked.is_waiting_too_long:
+            raise ValidationError(_("This order expired before the shop accepted it."))
+        if deliver_myself is not None:
+            locked.set_delivery_by(actor, DeliveredBy.VENDOR if deliver_myself else DeliveredBy.RIDER)
+        if locked.delivery_by == DeliveredBy.RIDER and not locked.rider_id:
+            if locked.assign_rider(actor=actor) is None:
+                raise ValidationError(_("No platform rider is available. Try again when a rider is on duty."))
+
         self._transition(
-            Status.ACCEPTED,
+            Status.ON_THE_WAY,
             (Status.PENDING,),
             actor,
-            accepted_at=now,
-            estimated_ready_at=ready,
-            estimated_delivery_at=delivery,
+            note=SHOP_ACCEPTED_NOTE,
+            accepted_at=timezone.now(),
         )
-        if deliver_myself is not None:
-            self.set_delivery_by(
-                actor, DeliveredBy.VENDOR if deliver_myself else DeliveredBy.RIDER
-            )
         return self
 
     @transaction.atomic
     def set_delivery_by(self, actor, by):
-        """
-        Switch between 'our rider' and 'the shop itself' before pick-up.
-        Allowed only if the shop's delivery_mode permits it. Going to the
-        shop removes any assigned rider; going back to a rider restores the
-        rider pay and auto-assigns one if the order is already ready.
-        """
+        """Choose the deliverer before accepting the order."""
         self._authorize(actor, vendor=True)
         if by not in DeliveredBy.values:
             raise ValueError(f"Unknown delivery option: {by}")
         locked = type(self).objects.select_for_update().get(pk=self.pk)
-        if locked.status not in (Status.PENDING, Status.ACCEPTED, Status.PREPARING, Status.READY):
+        if locked.status != Status.PENDING:
             raise ValidationError(_("It is too late to change who delivers."))
         if locked.delivery_by == by:
             return self
@@ -1000,12 +966,6 @@ class Order(models.Model):
         locked._log("rider", actor, note, to_status=locked.status)
         self.refresh_from_db()
 
-        if (
-            by == DeliveredBy.RIDER
-            and self.status == Status.READY
-            and _setting("ORDER_AUTO_ASSIGN_RIDERS", True)
-        ):
-            self.assign_rider()
         return self
 
     def reject(self, actor, reason=""):
@@ -1019,48 +979,32 @@ class Order(models.Model):
             cancelled_at=timezone.now(),
         )
 
-    def start_preparing(self, actor):
-        self._authorize(actor, vendor=True)
-        return self._transition(Status.PREPARING, (Status.ACCEPTED,), actor)
-
-    def mark_ready(self, actor, auto_assign=None):
-        """
-        The shop says the order is ready. If no rider is assigned yet and
-        ORDER_AUTO_ASSIGN_RIDERS is on, the least busy available rider is
-        chosen (preferring one already in the shop's compound).
-        """
-        self._authorize(actor, vendor=True)
-        self._transition(
-            Status.READY, (Status.ACCEPTED, Status.PREPARING), actor, ready_at=timezone.now()
-        )
-        if auto_assign is None:
-            auto_assign = _setting("ORDER_AUTO_ASSIGN_RIDERS", True)
-        if auto_assign and self.rider_id is None and self.delivery_by == DeliveredBy.RIDER:
-            self.assign_rider()
-        return self
-
     # ======================================================================
     # Rider actions
     # ======================================================================
 
+    @transaction.atomic
     def assign_rider(self, rider=None, actor=None, force=False):
         """
         Give the order to a rider. With no rider given, the best available one
         is picked automatically; returns None if nobody is free.
         A rider may also take an order for themselves (claim).
         """
-        if self.delivery_by == DeliveredBy.VENDOR:
-            raise ValidationError(_("The shop delivers this order itself, so no rider is needed."))
+        locked = type(self).objects.select_for_update().get(pk=self.pk)
+        if locked.delivery_by != DeliveredBy.RIDER or locked.status not in OPEN_STATUSES:
+            raise ValidationError(_("Only open platform deliveries can be assigned to a rider."))
         if actor is not None and not (
             _is_admin(actor)
-            or self.vendor.is_managed_by(actor)
+            or locked.vendor.is_managed_by(actor)
             or (rider is not None and actor.pk == rider.pk)
         ):
             raise PermissionDenied
+        if locked.rider_id is not None and not force:
+            raise ValidationError(_("This order already has a rider."))
 
         RiderProfile = apps.get_model("accounts", "RiderProfile")
         if rider is None:
-            profile = RiderProfile.objects.best_for(self.vendor.block.compound)
+            profile = RiderProfile.objects.best_for(locked.vendor.block.compound)
             if profile is None:
                 return None
             rider = profile.user
@@ -1068,64 +1012,51 @@ class Order(models.Model):
             if not rider.is_rider:
                 raise ValidationError(_("That user is not a rider."))
             profile = rider.get_rider_profile()
-            if not force and not profile.is_available:
-                raise ValidationError(_("This rider is off duty or already has enough orders."))
-
-        with transaction.atomic():
-            locked = type(self).objects.select_for_update().get(pk=self.pk)
-            if locked.status not in (Status.ACCEPTED, Status.PREPARING, Status.READY):
-                raise ValidationError(_("A rider can only be assigned after the shop accepts."))
-            if locked.rider_id is not None and not force:
-                raise ValidationError(_("This order already has a rider."))
-            locked.rider = rider
-            locked.rider_pay = profile.earnings_per_order
-            locked.assigned_at = timezone.now()
-            locked.save(update_fields=["rider", "rider_pay", "assigned_at", "updated_at"])
-            locked._log(
-                "rider", actor, f"Rider: {rider.display_name}", to_status=locked.status
-            )
+        profile = RiderProfile.objects.select_for_update().get(pk=profile.pk)
+        if not force and not profile.is_available:
+            raise ValidationError(_("This rider is off duty or already has enough orders."))
+        if actor is not None and actor.pk == rider.pk and locked.status != Status.ON_THE_WAY:
+            raise ValidationError(_("The shop must accept before a rider can claim the order."))
+        locked.rider = rider
+        locked.rider_pay = profile.earnings_per_order
+        locked.assigned_at = timezone.now()
+        locked.save(update_fields=["rider", "rider_pay", "assigned_at", "updated_at"])
+        locked._log("rider", actor, f"Rider: {rider.display_name}", to_status=locked.status)
         self.refresh_from_db()
         return self
 
     def claim(self, rider):
-        """The rider taps 'take this order' on the ready list."""
+        """Claim an accepted platform delivery that has no rider yet."""
         return self.assign_rider(rider=rider, actor=rider)
 
+    @transaction.atomic
     def unassign_rider(self, actor):
         self._authorize(actor, vendor=True)
-        if self.status in (Status.ON_THE_WAY, *FINAL_STATUSES):
+        locked = type(self).objects.select_for_update().get(pk=self.pk)
+        if locked.status != Status.PENDING:
             raise ValidationError(_("The rider can't be removed at this stage."))
-        self.rider = None
-        self.assigned_at = None
-        self.save(update_fields=["rider", "assigned_at", "updated_at"])
-        self._log("rider", actor, "Rider removed", to_status=self.status)
+        if not locked.rider_id:
+            return self
+        locked.rider = None
+        locked.assigned_at = None
+        locked.save(update_fields=["rider", "assigned_at", "updated_at"])
+        locked._log("rider", actor, "Rider removed", to_status=locked.status)
+        self.refresh_from_db()
         return self
-
-    def pick_up(self, actor):
-        """
-        The rider collected the order from the shop. For shop deliveries this
-        is the shop pressing 'On the way' as it leaves with the order.
-        """
-        self._authorize_deliverer(actor)
-        if self.delivery_by == DeliveredBy.RIDER and self.rider_id is None:
-            raise ValidationError(_("Assign a rider first."))
-        return self._transition(
-            Status.ON_THE_WAY, (Status.READY,), actor, picked_up_at=timezone.now()
-        )
 
     @transaction.atomic
     def deliver(self, actor):
-        """
-        The rider (or the shop, for its own deliveries) handed it over. Cash
-        orders count as paid, and the shop's and rider's counters go up.
-        """
-        self._authorize_deliverer(actor)
+        """The customer confirms receipt. Staff can record it on their behalf."""
+        self._authorize(actor, customer=True)
+        locked = type(self).objects.select_for_update().get(pk=self.pk)
+        if locked.is_delivered:
+            self.refresh_from_db()
+            return self
         now = timezone.now()
         updates = {"delivered_at": now}
-        if self.payment_method == PaymentMethod.CASH and not self.is_paid:
+        if locked.payment_method == PaymentMethod.CASH and locked.payment_status == PaymentStatus.UNPAID:
             updates.update(payment_status=PaymentStatus.PAID, paid_at=now)
         self._transition(Status.DELIVERED, (Status.ON_THE_WAY,), actor, **updates)
-
         self.vendor.record_order()
         profile = self.rider.get_rider_profile() if self.rider_id else None
         if profile is not None:
@@ -1150,15 +1081,14 @@ class Order(models.Model):
 
     def cancel(self, actor, reason=""):
         """
-        Customer: only while the shop hasn't answered. Shop: until the rider
-        picks it up. Admin: any time before it is finished.
+        Customers and shops can cancel before acceptance. Staff can cancel open orders.
         """
         if actor is None:
             raise PermissionDenied
         if _is_admin(actor):
             allowed = OPEN_STATUSES
         elif self.vendor.is_managed_by(actor):
-            allowed = (Status.PENDING, Status.ACCEPTED, Status.PREPARING, Status.READY)
+            allowed = (Status.PENDING,)
         elif actor.pk == self.customer_id:
             allowed = (Status.PENDING,)
         else:
@@ -1249,14 +1179,7 @@ class Order(models.Model):
 
     def progress_steps(self):
         """[(status, label, done)] for a progress bar on the customer screen."""
-        order = [
-            Status.PENDING,
-            Status.ACCEPTED,
-            Status.PREPARING,
-            Status.READY,
-            Status.ON_THE_WAY,
-            Status.DELIVERED,
-        ]
+        order = (Status.PENDING, Status.ON_THE_WAY, Status.DELIVERED)
         reached = order.index(self.status) if self.status in order else -1
         return [(s.value, s.label, i <= reached) for i, s in enumerate(order)]
 
@@ -1270,6 +1193,26 @@ class Order(models.Model):
         return self.is_pending and self.minutes_since_placed >= _setting(
             "ORDER_ACCEPT_TIMEOUT_MINUTES", 10
         )
+
+    @property
+    def was_unanswered(self):
+        return self.status == Status.CANCELLED and self.cancel_reason == MISSED_ORDER_REASON
+
+    @property
+    def customer_status(self):
+        if self.was_unanswered:
+            return _("Timed out")
+        if self.status == Status.REJECTED:
+            return _("Declined")
+        return self.get_status_display()
+
+    @property
+    def delivery_issue(self):
+        if self.was_unanswered:
+            return gettext(MISSED_ORDER_REASON)
+        if self.status == Status.REJECTED:
+            return self.cancel_reason or _("The shop declined your order.")
+        return ""
 
     @property
     def is_late(self):
@@ -1309,8 +1252,7 @@ class Order(models.Model):
 
     @property
     def readable_address(self):
-        floor = "Ground floor" if self.floor == 0 else f"Floor {self.floor}"
-        return f"Compound {self.block.compound.name}, Block {self.block.number}, {floor}, Door {self.door}"
+        return self.block.delivery_address(self.floor, self.door)
 
     @property
     def map_link(self):
@@ -1393,7 +1335,6 @@ class Order(models.Model):
             "your_payout": self.vendor_payout,
             "note": self.customer_note,
             "placed_minutes_ago": self.minutes_since_placed,
-            "prep_by": self.estimated_ready_at,
             "delivery_by": self.delivery_by,
             "you_deliver": self.delivered_by_shop,
             "can_choose_delivery": self.vendor.can_self_deliver and self.vendor.uses_platform_riders,
@@ -1401,7 +1342,7 @@ class Order(models.Model):
             "drop_off": self.address_code if self.delivered_by_shop else None,
             "how_to_get_in": self.hand_over_text if self.delivered_by_shop else None,
             "drop_off_map": self.directions_link if self.delivered_by_shop else None,
-            "cash_to_collect": self.cash_to_collect if self.delivered_by_shop else ZERO,
+            "cash_to_collect": self.cash_to_collect if self.vendor_collects_payment else ZERO,
             "you_keep_delivery_fee": self.shop_delivery_income,
             "you_owe_us": self.shop_owes_amount,
             "waiting_too_long": self.is_waiting_too_long,
@@ -1427,6 +1368,7 @@ class Order(models.Model):
             "call_link": self.customer_call_link,
             "items": self.item_count,
             "cash_to_collect": self.cash_to_collect,
+            "payment_recipient": "vendor" if self.vendor_collects_payment else "platform",
             "you_earn": self.rider_total_pay,
             "note": self.customer_note,
         }
@@ -1458,6 +1400,7 @@ class Order(models.Model):
                 if self.delivered_by_shop and self.status == Status.ON_THE_WAY
                 else rider.call_link if rider and self.status == Status.ON_THE_WAY else None
             ),
+            "can_confirm_receipt": self.status == Status.ON_THE_WAY,
             "can_cancel": self.can_customer_cancel,
             "can_rate": self.can_be_rated,
         }
@@ -1548,7 +1491,10 @@ class OrderItem(models.Model):
     def short_text(self):
         unit = f" {self.unit}" if self.unit else ""
         note = f" [{self.note}]" if self.note else ""
-        return f"{self.quantity} x {self.product_name}{unit} ({self.line_total:,.0f} ETB){note}"
+        name = self.product_name
+        if get_language() == "am" and self.product_id and self.product.name_am:
+            name = self.product.name_am
+        return f"{self.quantity} x {name}{unit} ({self.line_total:,.0f} {gettext('ETB')}){note}"
 
     @property
     def is_orderable_again(self):
@@ -1608,5 +1554,8 @@ class OrderEvent(models.Model):
     def text(self):
         if self.kind == self.Kind.STATUS and self.to_status:
             label = Status(self.to_status).label if self.to_status in Status.values else self.to_status
-            return f"{label}" + (f" - {self.note}" if self.note else "")
+            note = self.note
+            if note in (MISSED_ORDER_REASON, SHOP_ACCEPTED_NOTE, ORDER_PLACED_NOTE):
+                note = gettext(note)
+            return f"{label}" + (f" - {note}" if note else "")
         return self.note

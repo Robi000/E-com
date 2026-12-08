@@ -1,0 +1,41 @@
+{% load static i18n %}
+{% get_current_language as language %}
+<!doctype html>
+<html lang="{{ language }}" data-offline-mode>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#E30519">
+  {% include 'pwa/client_messages.html' %}
+  <title>{% block title %}{% translate "Offline browsing" %}{% endblock %} · deliverTULU</title>
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <link rel="apple-touch-icon" href="{% static 'pwa/apple-touch-icon.png' %}">
+  <link rel="stylesheet" href="{% static 'marketplace/delivery.css' %}">
+  <script defer src="{% static 'marketplace/storefront.min.js' %}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">{% translate "Skip to content" %}</a>
+  <header class="site-header">
+    <div class="frame offline-header">
+      <a class="brand" href="{% url 'marketplace:shops' %}"><img src="{% static 'image/logo/LOGO.png' %}" alt="deliverTULU" width="1254" height="1254"></a>
+      <a href="{% url 'offline' %}?lang={{ language }}">{% translate "Saved menus" %}</a>
+    </div>
+  </header>
+  <main id="main-content" class="frame main" tabindex="-1">
+    <p class="notice" data-offline-notice role="status">{% translate "You’re viewing saved information. Reconnect for current prices and checkout." %}</p>
+    {% block content %}{% endblock %}
+    <section class="panel padded" data-draft-panel hidden aria-labelledby="draft-heading">
+      <h2 id="draft-heading">{% translate "Cart draft" %}</h2>
+      <p data-draft-shop></p>
+      <ul class="line-items" data-draft-items></ul>
+      <div class="actions">
+        <a class="button" data-draft-review hidden href="{% url 'marketplace:draft' %}">{% translate "Review draft" %}</a>
+        <button class="secondary" type="button" data-draft-clear>{% translate "Discard draft" %}</button>
+      </div>
+    </section>
+    <template data-draft-line>
+      <li><span data-draft-name></span><label>{% translate "Quantity" %}<input type="number" min="1" required></label><button type="button" class="link-button">{% translate "Remove" %}</button></li>
+    </template>
+  </main>
+</body>
+</html>

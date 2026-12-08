@@ -1,0 +1,21 @@
+{% extends "pwa/shell.html" %}
+{% load i18n %}
+{% block title %}{{ snapshot.name }}{% endblock %}
+{% block content %}
+<h1>{{ snapshot.name }}</h1>
+{% include "marketplace/menu_updated.html" %}
+{{ snapshot|json_script:"public-menu-data" }}
+<div class="panel divided">
+  {% for product in snapshot.items %}
+    <div class="product">
+      <div class="product-details"><strong>{{ product.name }}</strong><span>{{ product.price }} {% translate "ETB" %}</span></div>
+      {% if snapshot.open %}
+        <button type="button" data-draft-add="{{ product.id }}" hidden>{% translate "Add to draft" %}</button>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p class="empty">{% translate "This shop has no available items." %}</p>
+  {% endfor %}
+</div>
+<p class="notice" data-draft-feedback aria-live="polite" hidden></p>
+{% endblock %}

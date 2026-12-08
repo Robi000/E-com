@@ -10,7 +10,7 @@ from django.utils import timezone
 from urllib.parse import urlencode
 from unfold.admin import ModelAdmin, TabularInline
 from accounts.models import User, SavedAddress, RiderProfile, Role, normalize_phone
-from .models import Compound, Block, CompoundDistance, Vendor, Product
+from .models import Compound, Block, Vendor, Product, GPS_PIN
 
 
 def badge(text, tone='neutral'):
@@ -96,19 +96,6 @@ def count_sub(model, field, **filters):
     return Coalesce(Subquery(qs, output_field=IntegerField()), 0)
 
 
-class CoordinatesForm(forms.ModelForm):
-    def clean(self):
-        data = super().clean()
-        lat, lon = data.get('latitude'), data.get('longitude')
-        if (lat is None) != (lon is None):
-            raise forms.ValidationError('Enter both coordinates, or leave both blank.')
-        if lat is not None and not -90 <= lat <= 90:
-            self.add_error('latitude', 'Latitude must be between -90 and 90.')
-        if lon is not None and not -180 <= lon <= 180:
-            self.add_error('longitude', 'Longitude must be between -180 and 180.')
-        return data
-
-
 class VendorForm(forms.ModelForm):
     def clean_phone(self):
         phone = self.cleaned_data.get('phone')
@@ -166,7 +153,6 @@ class OperationsAdmin(ModelAdmin):
 
 class BlockInline(TabularInline):
     model = Block
-    form = CoordinatesForm
     extra = 0
     show_change_link = True
     fields = ('number', 'landmark', 'floors', 'households', 'latitude', 'longitude', 'is_active')
@@ -190,26 +176,36 @@ class GPSFilter(admin.SimpleListFilter):
     def lookups(self, request, model_admin):
         return [('yes', 'Mapped'), ('no', 'Missing coordinates')]
     def queryset(self, request, queryset):
-        missing = Q(latitude__isnull=True) | Q(longitude__isnull=True)
-        if self.value() == 'yes': return queryset.exclude(missing)
-        if self.value() == 'no': return queryset.filter(missing)
+        if self.value() == 'yes': return queryset.filter(GPS_PIN)
+        if self.value() == 'no': return queryset.exclude(GPS_PIN)
+
+
+class PickupGPSFilter(admin.SimpleListFilter):
+    title = 'Shop pickup GPS'
+    parameter_name = 'pickup_gps'
+
+    def lookups(self, request, model_admin):
+        return [('missing', 'Missing pickup GPS')]
+
+    def queryset(self, request, queryset):
+        if self.value() == 'missing':
+            return queryset.missing_gps()
         return queryset
 
 
 @admin.register(Compound)
 class CompoundAdmin(OperationsAdmin):
-    form = CoordinatesForm
     list_display = ('name', 'title', 'active_badge', 'blocks_link', 'households_total', 'vendors_link', 'riders_link', 'delivery_fee', 'map_button')
     list_filter = ('is_active', GPSFilter)
-    search_fields = ('name', 'title', 'gate_note', 'handover_note', 'blocks__landmark')
+    search_fields = ('name', 'title', 'address', 'gate_note', 'handover_note', 'blocks__landmark')
     inlines = [BlockInline]
     actions = ('activate', 'pause')
-    readonly_fields = ('created_at', 'blocks_link', 'households_total', 'vendors_link', 'riders_link', 'distance_coverage', 'map_button')
+    readonly_fields = ('created_at', 'blocks_link', 'households_total', 'vendors_link', 'riders_link', 'map_button')
     fieldsets = (
         ('Identity & delivery', {'fields': ('name', 'title', 'is_active', 'delivery_fee')}),
         ('Access & handover', {'fields': ('gate_note', 'handover_note')}),
-        ('Geographic location', {'fields': (('latitude', 'longitude'), 'map_button')}),
-        ('Connected operations', {'fields': ('blocks_link', 'households_total', 'vendors_link', 'riders_link', 'distance_coverage')}),
+        ('Geographic location', {'fields': ('address', ('latitude', 'longitude'), 'map_button')}),
+        ('Connected operations', {'fields': ('blocks_link', 'households_total', 'vendors_link', 'riders_link')}),
         ('Administration', {'fields': ('notes', 'created_at'), 'classes': ('collapse',)}),
     )
     def get_queryset(self, request):
@@ -218,10 +214,6 @@ class CompoundAdmin(OperationsAdmin):
             _households=Coalesce(Subquery(Block.objects.filter(compound_id=OuterRef('pk')).order_by().values('compound_id').annotate(n=Sum('households')).values('n'), output_field=IntegerField()), 0),
             _vendors=count_sub(Vendor, 'block__compound_id', is_active=True),
             _riders=count_sub(RiderProfile, 'current_compound_id', is_on_duty=True, user__is_active=True))
-    def delete_model(self, request, obj):
-        super().delete_model(request, obj)
-        transaction.on_commit(CompoundDistance.clear_cache)
-
     @admin.display(description='Blocks', ordering='_blocks')
     def blocks_link(self, obj):
         return related(Block, f'{obj._blocks} blocks', compound__id__exact=obj.pk) if obj and obj.pk else '—'
@@ -233,16 +225,10 @@ class CompoundAdmin(OperationsAdmin):
     @admin.display(description='On-duty riders', ordering='_riders')
     def riders_link(self, obj):
         return related(RiderProfile, f'{obj._riders} on duty · view riders', current_compound__id__exact=obj.pk) if obj and obj.pk else '—'
-    @admin.display(description='Walking distance coverage')
-    def distance_coverage(self, obj):
-        if not obj or not obj.pk: return 'Save compound first'
-        missing = obj.missing_distances().filter(is_active=True).count()
-        return badge(f'{missing} active compounds missing' if missing else 'Complete', 'amber' if missing else 'green')
 
 
 @admin.register(Block)
 class BlockAdmin(OperationsAdmin):
-    form = CoordinatesForm
     list_display = ('code', 'compound_link', 'landmark', 'floors', 'households', 'residents', 'adoption', 'vendors_link', 'gps_status', 'active_badge')
     list_filter = ('compound', 'is_active', 'has_ground_handover', GPSFilter)
     search_fields = ('compound__name', 'number__exact', 'landmark', 'entrance_note')
@@ -283,35 +269,6 @@ class BlockAdmin(OperationsAdmin):
         return super().get_search_results(request, queryset, search_term)
 
 
-@admin.register(CompoundDistance)
-class CompoundDistanceAdmin(OperationsAdmin):
-    list_display = ('origin', 'destination', 'walking_time')
-    list_filter = ('from_compound', 'to_compound')
-    search_fields = ('from_compound__name', 'to_compound__name')
-    autocomplete_fields = ('from_compound', 'to_compound')
-    list_select_related = ('from_compound', 'to_compound')
-    fields = ('from_compound', 'to_compound', 'walk_minutes')
-    @admin.display(description='From', ordering='from_compound__name')
-    def origin(self, obj): return link(obj.from_compound)
-    @admin.display(description='To', ordering='to_compound__name')
-    def destination(self, obj): return link(obj.to_compound)
-    @admin.display(description='Walking time', ordering='walk_minutes')
-    def walking_time(self, obj): return badge(f'{obj.walk_minutes} min', 'green' if obj.walk_minutes <= 5 else 'amber' if obj.walk_minutes <= 15 else 'red')
-    def save_model(self, request, obj, form, change):
-        super().save_model(request, obj, form, change)
-        transaction.on_commit(CompoundDistance.clear_cache)
-    def delete_model(self, request, obj):
-        super().delete_model(request, obj)
-        transaction.on_commit(CompoundDistance.clear_cache)
-    def changelist_view(self, request, extra_context=None):
-        if request.method == 'GET' and not request.GET:
-            missing = CompoundDistance.missing_pairs()
-            if missing:
-                preview = ', '.join(f'{a} ↔ {b}' for a,b in missing[:12])
-                self.message_user(request, f'{len(missing)} walking pairs missing: {preview}', messages.WARNING)
-        return super().changelist_view(request, extra_context)
-
-
 class OpenNowFilter(admin.SimpleListFilter):
     title = 'Live shop status'
     parameter_name = 'live_status'
@@ -329,19 +286,20 @@ class VendorAdmin(OperationsAdmin):
     form = VendorForm
     list_display = ('logo_thumbnail', 'name', 'shop_status', 'owner_link', 'location', 'category', 'menu_link', 'finished_items', 'commission_rate', 'delivery_mode', 'telegram_status', 'total_orders')
     list_display_links = ('name',)
-    list_filter = (OpenNowFilter, VendorBrandingFilter, 'category', 'delivery_mode', 'block__compound', 'block', 'owner__is_active', 'owner__is_phone_verified', 'is_active')
+    list_filter = (OpenNowFilter, PickupGPSFilter, VendorBrandingFilter, 'category', 'delivery_mode', 'block__compound', 'block', 'owner__is_active', 'owner__is_phone_verified', 'is_active')
     list_select_related = ('owner', 'block__compound')
-    search_fields = ('name', 'name_am', 'phone', 'owner__full_name', 'owner__phone', 'block__compound__name', 'products__name', 'products__name_am')
+    search_fields = ('name', 'name_am', 'address', 'phone', 'owner__full_name', 'owner__phone', 'block__compound__name', 'products__name', 'products__name_am')
     autocomplete_fields = ('block',)
     inlines = [ProductInline]
     actions = ('open_shops', 'close_shops', 'suspend_shops', 'reinstate_shops', 'finish_menus', 'restore_menus')
-    readonly_fields = ('logo_preview', 'cover_preview', 'owner_link', 'shop_status', 'location', 'telegram_status', 'menu_link', 'finished_items', 'total_orders', 'rating_total', 'rating_count', 'rating', 'menu_updated_at', 'created_at', 'map_button')
+    readonly_fields = ('logo_preview', 'cover_preview', 'owner_link', 'shop_status', 'location', 'telegram_status', 'menu_link', 'finished_items', 'total_orders', 'rating_total', 'rating_count', 'rating', 'menu_updated_at', 'created_at', 'map_button', 'commission_report')
     fieldsets = (
         ('Shop identity', {'fields': ('name', 'name_am', 'description', 'category', 'owner', 'owner_link', 'phone', 'telegram_status')}),
         ('Branding & storefront', {'fields': ('logo', 'logo_preview', 'cover_image', 'cover_preview'), 'description': 'Upload a square shop logo and a wide storefront banner.'}),
-        ('Location', {'fields': ('block', 'location', 'map_button')}),
+        ('Location', {'fields': ('block', 'address', ('latitude', 'longitude'), 'location', 'map_button'),
+                      'description': 'Add a shop GPS pin for accurate discovery. A mapped building is used when the shop pin is blank.'}),
         ('Live operations', {'fields': ('is_active', 'is_open', 'shop_status', ('opening_time', 'closing_time'))}),
-        ('Commercial & delivery rules', {'fields': ('commission_rate', 'min_order_amount', 'prep_time_minutes', 'max_delivery_minutes', 'delivery_mode')}),
+        ('Commercial & delivery rules', {'fields': ('commission_rate', 'commission_report', 'min_order_amount', 'max_delivery_km', 'delivery_mode')}),
         ('Performance & menu', {'fields': ('menu_link', 'finished_items', 'total_orders', 'rating', 'rating_total', 'rating_count', 'menu_updated_at')}),
         ('Administration', {'fields': ('notes', 'created_at'), 'classes': ('collapse',)}),
     )
@@ -390,7 +348,19 @@ class VendorAdmin(OperationsAdmin):
         if not obj or not obj.pk: return '—'
         return format_html('{}<br><small>{} · {}</small>', link(obj.owner, obj.owner.display_name), obj.owner.phone, 'Active account' if obj.owner.is_active else 'Blocked account')
     @admin.display(description='Location', ordering='block__compound__name')
-    def location(self, obj): return link(obj.block, obj.block.code) if obj and obj.pk else '—'
+    def location(self, obj):
+        if not obj or not obj.pk:
+            return '—'
+        source = 'Shop pin' if obj.has_coordinates else 'Building pin' if obj.pickup_coordinates else 'GPS missing'
+        return format_html('{} · {}', link(obj.block, obj.block.code), source)
+
+    @admin.display(description='Monthly commissions')
+    def commission_report(self, obj):
+        if not obj or not obj.pk:
+            return '—'
+        url = reverse('orders:commissions', query={'shop': obj.pk})
+        return format_html('<a href="{}">View monthly commissions</a>', url)
+
     @admin.display(description='Active products', ordering='_products')
     def menu_link(self, obj):
         return related(Product, f'{obj._products} products', vendor__id__exact=obj.pk, is_active__exact=1) if obj and obj.pk else '—'
